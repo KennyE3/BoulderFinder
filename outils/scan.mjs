@@ -1,0 +1,41 @@
+// Scanne une part des dalles avec le moteur de la page. Usage : node outils/scan.mjs <part> <nombre de parts>
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+import { createRequire } from 'node:module';
+const [part, parts] = process.argv.slice(2).map(Number), N = 2000;
+const FIN = Date.now() + (+process.env.MINUTES || 320) * 6e4;    // s'arrête proprement avant la limite de GitHub
+const require = createRequire(import.meta.url);
+// Même code que dans le navigateur, avec le décodeur LAZ de Node à la place de importScripts
+const code = fs.readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
+const lp = require('laz-perf');
+const moteur = new Function('self', 'postMessage', 'importScripts', 'createLazPerf', code + '\nreturn { makeGrid, readZip, readCopc, detect };')(
+  {}, () => {}, () => {}, () => (lp.createLazPerf || lp.default || lp)());
+
+// Petit carré de terrain autour du bloc (vue 3D) : décimètres, écarts entre voisins, base64
+function carre(s, b, X0, Y0) {
+  const half = Math.min(32, Math.max(18, Math.ceil(b.L + 11))), w = half * 2;
+  const cx = Math.max(half, Math.min(N - half, Math.round((b.e - X0) * 2))), cy = Math.max(half, Math.min(N - half, Math.round((Y0 + 1000 - b.n) * 2)));
+  const at = (i, j) => s[(cy - half + j) * N + cx - half + i];
+  let lo = 1e9, hi = -1e9; for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const v = at(i, j); if (v < lo) lo = v; if (v > hi) hi = v; }
+  const pas = +Math.max(.1, Math.ceil((hi - lo) / 254 * 100) / 100).toFixed(2), q = new Uint8Array(w * w), o = new Uint8Array(w * w);
+  for (let j = 0, k = 0; j < w; j++) for (let i = 0; i < w; i++, k++) { q[k] = Math.round((at(i, j) - lo) / pas); o[k] = q[k] - (i ? q[k - 1] : j ? q[k - w] : 0); }
+  return [w, pas, Buffer.from(o).toString('base64'), X0 + (cx - half) / 2, Y0 + 1000 - (cy - half) / 2];
+}
+const moi = JSON.parse(fs.readFileSync('dalles.json')).filter((_, i) => i % parts === part);
+fs.mkdirSync('resultats', { recursive: true });
+let faits = 0, rates = 0, octets = 0; const t0 = Date.now();
+for (const d of moi) {
+  if (Date.now() > FIN) { console.log('Temps écoulé, le reste sera fait au prochain lancement'); break; }
+  const [, X, Y] = d.key.split('_').map(Number), X0 = X * 1000, Y0 = Y * 1000, t = Date.now();
+  try {
+    const g = moteur.makeGrid(X0, Y0), tot = await (d.url.endsWith('.laz') ? moteur.readCopc : moteur.readZip)(d.url, g, () => {});
+    const t1 = Date.now(), { blobs, s } = moteur.detect(g, X0, Y0);
+    const garde = blobs.filter(b => b.h >= 2 && b.c >= 20).map(b => ({ ...b, e: +b.e.toFixed(1), n: +b.n.toFixed(1), ...(b.h >= 2.5 && b.c >= 40 ? { m: carre(s, b, X0, Y0) } : {}) }));
+    fs.writeFileSync(`resultats/${d.key}.json.gz`, zlib.gzipSync(JSON.stringify({ key: d.key, year: d.an, date: new Date().toISOString().slice(0, 10), blobs: garde }), { level: 9 }));
+    faits++; octets += tot;
+    console.log(`${d.key} : ${garde.filter(b => b.m).length} blocs, ${(tot / 1e6).toFixed(0)} Mo lus en ${((t1 - t) / 1000).toFixed(0)} s, calcul ${((Date.now() - t1) / 1000).toFixed(1)} s`);
+  } catch (e) { rates++; console.log(`::warning::${d.key} : ${e.message}`); }
+}
+const s = (Date.now() - t0) / 1000;
+if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Part ${part} : ${faits} km² en ${(s / 60).toFixed(0)} min (${(s / Math.max(1, faits)).toFixed(0)} s par km², ${(octets / 1e6 / s).toFixed(0)} Mo/s), ${rates} en échec\n`);
+if (moi.length && !faits) process.exit(1);
