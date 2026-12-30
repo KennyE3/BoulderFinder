@@ -1,0 +1,92 @@
+name: Scanner des dalles
+on:
+  workflow_dispatch:
+    inputs:
+      zone:
+        description: Zone à scanner
+        type: choice
+        options: [essai, valais]
+        default: essai
+      max:
+        description: Nombre maximum de km² pour ce lancement
+        default: '150'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: scan
+jobs:
+  choisir:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.c.outputs.parts }}
+      nb: ${{ steps.c.outputs.nb }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - id: c
+        run: node outils/dalles.mjs "$ZONE" 8 "$MAX"
+        env:
+          ZONE: ${{ inputs.zone }}
+          MAX: ${{ inputs.max }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: liste
+          path: dalles.json
+  scanner:
+    needs: choisir
+    if: needs.choisir.outputs.nb != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.choisir.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - uses: actions/download-artifact@v8
+        with:
+          name: liste
+      - run: node outils/scan.mjs ${{ matrix.part }} ${{ needs.choisir.outputs.nb }}
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: resultats-${{ matrix.part }}
+          path: resultats
+          if-no-files-found: ignore
+  ranger:
+    needs: [choisir, scanner]
+    if: ${{ !cancelled() && needs.choisir.outputs.nb != '0' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: resultats-*
+          path: resultats
+          merge-multiple: true
+      - run: node outils/index.mjs
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data
+          git diff --cached --quiet || git commit -m "Nouvelles dalles scannées"
+          git pull --rebase
+          git push
+  publier:
+    needs: ranger
+    if: ${{ !cancelled() && needs.ranger.result == 'success' }}
+    uses: ./.github/workflows/publier.yml
