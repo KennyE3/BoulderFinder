@@ -33,7 +33,7 @@ const lidar = await catalogue('swisssurface3d', h => /\.(las\.zip|copc\.laz)$/.t
 const terrain = await catalogue('swissalti3d', h => h.endsWith('.tif') && h.includes('_2_2056'));
 const deja = fs.existsSync('site/data/index.json') ? Object.fromEntries((JSON.parse(fs.readFileSync('site/data/index.json')).aJour || []).map(k => [k, 1])) : {};   // les résultats d'une ancienne version sont refaits
 // Tri : ni plaine (moins de 25 m de dénivelé), ni haute montagne (plus basse que 2700 m nulle part)
-const liste = [...lidar].filter(([k]) => !('CH_' + k in deja)).map(([k, v]) => ({ key: 'CH_' + k, ...v }));
+const liste = [...lidar].filter(([k]) => !('CH_' + k in deja)).map(([k, v]) => ({ key: 'CH_' + k, ...v, alti: terrain.get(k)?.url.replace('_2_2056', '_0.5_2056') }));
 const retenues = [], stats = { catalogue: lidar.size, deja: lidar.size - liste.length, plaine: 0, haute: 0 };
 let i = 0;
 await Promise.all(Array.from({ length: 12 }, async () => {

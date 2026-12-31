@@ -144,6 +144,17 @@ async function readDem(url, g) {
   if (z.length !== N * N) throw Error('Dalle inattendue');
   for (let i = 0; i < z.length; i++) if (z[i] > -100) g.low[i] = z[i];
 }
+// Second avis : swissALTI3D, issu d'un autre traitement, montre des blocs que le nuage de points voit mal (et inversement)
+async function readAlti(url) {
+  if (typeof GeoTIFF === 'undefined') importScripts('https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js');
+  for (let k = 0; ; k++) try {
+    const r = await fetch(url); if (!r.ok) throw Error('HTTP ' + r.status);
+    const z = (await (await (await GeoTIFF.fromArrayBuffer(await r.arrayBuffer())).getImage()).readRasters({ samples: [0] }))[0];
+    if (z.length !== N * N) return null;
+    const o = new Float32Array(N * N).fill(1e4); for (let i = 0; i < z.length; i++) if (z[i] > -100) o[i] = z[i];
+    return o;
+  } catch (e) { if (k >= 4) throw Error('swissALTI3D illisible (' + e.message + ')'); await new Promise(f => setTimeout(f, 800 * 2 ** k)); }
+}
 
 // --- Ouverture morphologique : le terrain sans ce qui est plus étroit que 2r+1 mailles ---
 function minmax(z, r, sg) {
@@ -171,6 +182,23 @@ function rank(z) {
   return o;
 }
 const opening = (z, r) => minmax(minmax(z, r, 1), r, -1);
+// Somme sur un carré de 2r+1 mailles
+function somme(v, r) {
+  const t = new Float32Array(N * N), o = new Float32Array(N * N);
+  for (let y = 0; y < N; y++) for (let x = -r, q = 0; x < N; x++) { if (x + r < N) q += v[y * N + x + r]; if (x > r) q -= v[y * N + x - r - 1]; if (x >= 0) t[y * N + x] = q; }
+  for (let x = 0; x < N; x++) for (let y = -r, q = 0; y < N; y++) { if (y + r < N) q += t[(y + r) * N + x]; if (y > r) q -= t[(y - r - 1) * N + x]; if (y >= 0) o[y * N + x] = q; }
+  return o;
+}
+// Terrain sans objets de moins de 15 m. La pente moyenne est retirée d'abord : sinon tout un versant raide ressort comme une seule bosse
+function terrainNu(s) {
+  const r = 20, G = opening(s, 15), z0 = G[0], d = new Float32Array(N * N);
+  for (let i = 0; i < d.length; i++) d[i] = G[i] - z0;      // petits nombres : pas de perte de précision dans la somme
+  const m = somme(d, r), n = i => Math.min(i, r) + Math.min(N - 1 - i, r) + 1;
+  for (let y = 0, k = 0; y < N; y++) for (let x = 0; x < N; x++, k++) { m[k] = m[k] / (n(x) * n(y)) + z0; d[k] = s[k] - m[k]; }
+  const o = opening(d, 15);
+  for (let i = 0; i < o.length; i++) o[i] += m[i];
+  return o;
+}
 
 function fillHoles(z) {
   for (let it = 0; it < 40; it++) {
@@ -288,10 +316,37 @@ function distance(P, L, plein) {            // en mètres, 99 au-delà de 40 m, 
 }
 const proche = (P, L) => { let m = 99, n; for (const q of L) { const d = Math.hypot(P[0] - q[0], P[1] - q[1]); if (d < m) { m = d; n = q[2]; } } return [m, n]; };
 
+// Retire le feuillage maille par maille : là où presque aucun dernier écho (< 20 %, sur 2,5 m) ne s'arrête
+// sur la surface, on la remplace par la surface sûre la plus proche et la plus basse.
+function sansFeuillage(g, low, s0) {
+  const M = N * N, r = 2, a = new Float32Array(M), z = s0.slice();
+  for (let i = 0; i < M; i++) if (low[i] - s0[i] < .5) a[i] = Math.min(g.near[i], g.last[i] + 2);
+  const A = somme(a, r), B = somme(g.last, r);
+  for (let i = 0; i < M; i++) if (A[i] < .2 * B[i] && A[i] < 14) z[i] = 1e4;
+  fillHoles(z);
+  for (let i = 0; i < M; i++) if (z[i] > s0[i]) z[i] = s0[i];
+  return opening(z, 1);
+}
 function detect(g, X0, Y0, dem, C) {
   const low = g.low; fillHoles(low);
-  const s = dem ? low : opening(rank(rank(low)), 1);   // retire feuillage, troncs et piquets
-  const ground = opening(s, 15);            // terrain sans objets de moins de 15 m
+  if (dem) return { blobs: passe(g, low, X0, Y0, 'dem', C), s: low };
+  // Deux nettoyages : l'un fin, pour les petits rochers dégagés ; l'autre fort, pour ceux que cachent des arbres denses
+  const fin = opening(rank(rank(low)), 1), fort = sansFeuillage(g, low, opening(low, 2));
+  const blobs = passe(g, fort, X0, Y0, 'fort', C).filter(b => b.c >= 10);
+  const ajoute = (L, nom) => { for (const a of L) if (!blobs.some(b => Math.hypot(a.e - b.e, a.n - b.n) < Math.max(3, Math.sqrt(b.a / Math.PI) + 1) && (b.c >= a.c || b.c >= 40))) { a[nom] = 1; blobs.push(a); } };
+  ajoute(passe(g, fin, X0, Y0, 'fin', C), 'fin');
+  if (g.alti) { fillHoles(g.alti); ajoute(passe(g, g.alti, X0, Y0, 'alti', C).filter(b => b.c >= 10), 'alti'); }
+  // Relief : la vraie surface là où le laser l'a touchée, la surface nettoyée ailleurs
+  const s = fort.slice(); for (let i = 0; i < s.length; i++) if (low[i] - s[i] < .8) s[i] = low[i];
+  for (const b of blobs) if (b.alti) {       // bloc vu seulement par swissALTI3D : c'est ce relief-là qu'il faut montrer
+    const r = Math.ceil(b.L) + 8, cx = Math.round((b.e - X0) * 2), cy = Math.round((Y0 + 1000 - b.n) * 2);
+    for (let y = Math.max(0, cy - r); y <= Math.min(N - 1, cy + r); y++) for (let x = Math.max(0, cx - r); x <= Math.min(N - 1, cx + r); x++) if (Math.hypot(x - cx, y - cy) <= r) s[y * N + x] = g.alti[y * N + x];
+  }
+  return { blobs, s, fin };
+}
+function passe(g, s, X0, Y0, mode, C) {
+  const low = g.low, dem = mode === 'dem', fort = mode === 'fort', alti = mode === 'alti';
+  const ground = terrainNu(s);
   const T = new Float32Array(N * N), seeds = [];
   for (let i = 0; i < T.length; i++) T[i] = s[i] - ground[i];
   for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
@@ -318,13 +373,16 @@ function detect(g, X0, Y0, dem, C) {
     sx /= n; sy /= n;
     if (Math.min(sx, sy) < 8 || Math.max(sx, sy) > N - 8) continue;   // bord de dalle : fausses bosses
     let xx = 0, yy = 0, xy = 0, near = 0, last = 0, face = 0, zt = -1e9;
-    const cl = [0, 0, 0, 0], lap = [], rim = [], drop = [];
+    let vus = 0, touche = 0; const lis = [], cl = [0, 0, 0, 0], lap = [], rim = [], drop = [], raide = [];
     for (const k of px) {
       const x = k % N, y = (k - x) / N, ax = x - sx, ay = y - sy; xx += ax * ax; yy += ay * ay; xy += ax * ay;
       near += g.near[k]; last += g.last[k]; cl[0] += g.oth[k]; cl[1] += g.sol[k]; cl[2] += g.veg[k]; cl[3] += g.bat[k];
       if (s[k] > zt) zt = s[k];
+      if (low[k] - s[k] < .5) { vus++; touche += g.near[k]; }
       if (x < 1 || y < 1 || x > N - 2 || y > N - 2) continue;
+      raide.push(Math.hypot(s[k + 1] - s[k - 1], s[k + N] - s[k - N]));
       const inn = own[k - 1] === id && own[k + 1] === id && own[k - N] === id && own[k + N] === id;
+      if (inn && fort) lis.push((Math.abs(s[k - 1] + s[k + 1] - 2 * s[k]) + Math.abs(s[k - N] + s[k + N] - 2 * s[k])) / 2);
       if (inn) lap.push((Math.abs(low[k - 1] + low[k + 1] - 2 * low[k]) + Math.abs(low[k - N] + low[k + N] - 2 * low[k])) / 2);
       else {
         rim.push([x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]);
@@ -336,7 +394,7 @@ function detect(g, X0, Y0, dem, C) {
     drop.sort((a, b) => a - b); face = drop[drop.length * .9 | 0] || 0;
     const tr = (xx + yy) / n / 2, de = Math.sqrt(((xx - yy) / n) ** 2 / 4 + (xy / n) ** 2);
     const L = 4 * Math.sqrt(tr + de) * PX, W = Math.max(PX, 4 * Math.sqrt(Math.max(0, tr - de)) * PX);
-    lap.sort((a, b) => a - b);
+    lap.sort((a, b) => a - b); lis.sort((a, b) => a - b); raide.sort((a, b) => a - b);
     const rough = lap.length ? lap[lap.length >> 1] : 9, all = cl[0] + cl[1] + cl[2] + cl[3] || 1;
     const gx = Math.max(16, Math.min(N - 17, Math.round(sx))), gk = Math.max(16, Math.min(N - 17, Math.round(sy))) * N + gx;
     const slope = Math.hypot(ground[gk + 16] - ground[gk - 16], ground[gk + 16 * N] - ground[gk - 16 * N]) / 16;
@@ -344,10 +402,12 @@ function detect(g, X0, Y0, dem, C) {
     const iso = drop.filter(v => v > top * .35).length / drop.length;       // part du contour qui tombe vraiment
     const H2 = hull(rim); let ah = 0; for (let i = 0, j = H2.length - 1; i < H2.length; j = i++) ah += H2[j][0] * H2[i][1] - H2[i][0] * H2[j][1];
     const f = { p: slope, r: rough, s: near / Math.max(1, last), g: cl[1] / all, v: cl[2] / all, b: cl[3] / all, o: cl[0] / all };
-    let c = trust(f, L, W, area, top, dem), nom, S = { tour: 1, q25: 9, med: 9 }, dB = 99, dR = 99, dA = 99;
+    f.t = vus / n; f.i = Math.min(1, touche / Math.max(1, last)); f.l = lis.length ? lis[lis.length >> 1] : 9;
+    let c = alti ? trustAlti(f, L, W, area, top) : fort ? trustFort(f, L, W, area, top) : trust(f, L, W, area, top, dem), nom, S = { tour: 1, q25: 9, med: 9 }, dB = 99, dR = 99, dA = 99;
     if (!c) continue;
     if (!dem) S = isolement(s, N, N, px, top);
     c *= ramp(S.tour, .35, .65) * ramp(S.q25, .3, 1.2) * ramp(S.q25 / top, .05, .22);
+    const fl = raide.length ? raide[raide.length * .85 | 0] : 9; c *= ramp(fl, .6, .9);   // flancs trop doux : une butte sur laquelle on marche
     if (C) {
       const P = [X0 + sx * PX, Y0 + 1000 - sy * PX], [dn, nm] = proche(P, C.roc);
       dB = distance(P, C.bat, true); dR = distance(P, C.route); dA = proche(P, C.arbre)[0];
@@ -359,16 +419,25 @@ function detect(g, X0, Y0, dem, C) {
     if (!c) continue;
     res.push({ e: X0 + sx * PX + .25, n: Y0 + 1000 - sy * PX - .25, h: +top.toFixed(1), f: +Math.max(face, top * .5).toFixed(1), a: Math.round(area),
       L: +L.toFixed(1), W: +W.toFixed(1), z: Math.round(zt), c,
-      q: [rough, f.s, f.g, f.v, f.b, f.o, slope, iso, area / Math.max(1, Math.abs(ah) / 2 * PX * PX), S.tour, S.q25, S.med, dB, dR, dA].map(v => +v.toFixed(2)),
+      q: [rough, f.s, f.g, f.v, f.b, f.o, slope, iso, area / Math.max(1, Math.abs(ah) / 2 * PX * PX), S.tour, S.q25, S.med, dB, dR, dA, f.t, f.i, fl].map(v => +v.toFixed(2)),
       ...(nom ? { name: nom } : {}),
       p: H2.map(([x, y]) => [+(X0 + x * PX).toFixed(1), +(Y0 + 1000 - y * PX).toFixed(1)]) });
   }
-  return { blobs: res, s };
+  return res;
 }
 // Certitude de 0 à 1 : r = rugosité (feuillage), s = échos arrêtés par la surface, b = part de points « bâtiment », p = pente autour (falaise)
 function trust(f, L, W, area, h, dem) {
   const shape = ramp(L / W, 5, 2.2) * ramp(h / Math.sqrt(area), .1, .35) * ramp(f.p, 1.5, .9);
-  return dem ? .5 * shape : shape * ramp(f.r, .8, .2) * ramp(f.s, .2, .6) * ramp(f.b, .6, .25);
+  return dem ? .5 * shape : shape * ramp(f.r, .95, .3) * ramp(h / W, 5, 3) * ramp(f.s, .2, .6) * ramp(f.b, .6, .25);
+}
+// Sous les arbres : i = part des derniers échos arrêtés par la surface (feuillage < 0,13, rocher > 0,15), t = part de mailles touchées, l = aspérité
+function trustFort(f, L, W, area, h) {
+  const min = .16 + .25 * Math.exp((6 - area) / 12);      // plus la forme est petite, plus elle doit être nette
+  return ramp(L / W, 5, 2.2) * ramp(h / W, 5, 3) * ramp(h / Math.sqrt(area), .08, .3) * ramp(f.p, 1.5, .9) * ramp(f.i, min * .65, min * 1.15) * ramp(f.t, .12, .28) * ramp(f.l, .8, .35) * ramp(f.b, .6, .25);
+}
+// swissALTI3D n'a pas d'échos à examiner : seule la forme compte
+function trustAlti(f, L, W, area, h) {
+  return ramp(L / W, 5, 2.2) * ramp(h / W, 5, 3) * ramp(h / Math.sqrt(area), .08, .3) * ramp(f.p, 1.5, .9);
 }
 async function gz(buf) { return new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); }
 
@@ -382,6 +451,7 @@ self.onmessage = async ev => {
     if (j.kind === 'dem') await readDem(j.url, g);
     else tot = await (j.kind === 'copc' ? readCopc : readZip)(j.url, g, prog);
     send('calc', {});
+    if (j.alti) g.alti = await readAlti(j.alti).catch(() => null);
     const C = j.X0 > 2e6 ? await contexte(j.X0, j.Y0).catch(() => null) : null;   // carte vectorielle : Suisse seulement
     const { blobs, s } = detect(g, j.X0, j.Y0, j.kind === 'dem', C);
     if (j.kind === 'dem') return send('done', { blobs });

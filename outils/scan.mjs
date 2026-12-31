@@ -2,14 +2,15 @@
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
+import * as GeoTIFF from 'geotiff';
 const [part, parts] = process.argv.slice(2).map(Number), N = 2000;
 const FIN = Date.now() + (+process.env.MINUTES || 320) * 6e4;    // s'arrête proprement avant la limite de GitHub
 const require = createRequire(import.meta.url);
 // Même code que dans le navigateur, avec le décodeur LAZ de Node à la place de importScripts
 const code = fs.readFileSync(new URL('./worker.js', import.meta.url), 'utf8');
 const lp = require('laz-perf');
-const moteur = new Function('self', 'postMessage', 'importScripts', 'createLazPerf', code + '\nreturn { makeGrid, readZip, readCopc, detect, contexte };')(
-  {}, () => {}, () => {}, () => (lp.createLazPerf || lp.default || lp)());
+const moteur = new Function('self', 'postMessage', 'importScripts', 'createLazPerf', 'GeoTIFF', code + '\nreturn { makeGrid, readZip, readCopc, readAlti, detect, contexte };')(
+  {}, () => {}, () => {}, () => (lp.createLazPerf || lp.default || lp)(), GeoTIFF);
 
 // Petit carré de terrain autour du bloc (vue 3D) : décimètres, écarts entre voisins, base64
 function carre(s, b, X0, Y0) {
@@ -29,9 +30,10 @@ for (const d of moi) {
   const [, X, Y] = d.key.split('_').map(Number), X0 = X * 1000, Y0 = Y * 1000, t = Date.now();
   try {
     const g = moteur.makeGrid(X0, Y0), tot = await (d.url.endsWith('.laz') ? moteur.readCopc : moteur.readZip)(d.url, g, () => {});
-    const t1 = Date.now(), C = await moteur.contexte(X0, Y0), { blobs, s } = moteur.detect(g, X0, Y0, false, C);
-    const garde = blobs.filter(b => b.h >= 2 && b.c >= 10).map(b => ({ ...b, e: +b.e.toFixed(1), n: +b.n.toFixed(1), ...(b.h >= 2.5 && b.c >= 20 ? { m: carre(s, b, X0, Y0) } : {}) }));
-    fs.writeFileSync(`resultats/${d.key}.json.gz`, zlib.gzipSync(JSON.stringify({ v: 3, key: d.key, year: d.an, date: new Date().toISOString().slice(0, 10), blobs: garde }), { level: 9 }));
+    if (d.alti) g.alti = await moteur.readAlti(d.alti);
+    const t1 = Date.now(), C = await moteur.contexte(X0, Y0), { blobs, s, fin } = moteur.detect(g, X0, Y0, false, C);
+    const garde = blobs.filter(b => b.h >= 2 && b.c >= 10).map(b => ({ ...b, e: +b.e.toFixed(1), n: +b.n.toFixed(1), ...(b.h >= 2.5 && b.c >= 20 ? { m: carre(b.fin ? fin : s, b, X0, Y0) } : {}), fin: undefined }));
+    fs.writeFileSync(`resultats/${d.key}.json.gz`, zlib.gzipSync(JSON.stringify({ v: 5, key: d.key, year: d.an, date: new Date().toISOString().slice(0, 10), blobs: garde }), { level: 9 }));
     faits++; octets += tot;
     console.log(`${d.key} : ${garde.filter(b => b.m).length} blocs, ${(tot / 1e6).toFixed(0)} Mo lus en ${((t1 - t) / 1000).toFixed(0)} s, calcul ${((Date.now() - t1) / 1000).toFixed(1)} s`);
   } catch (e) { rates++; console.log(`::warning::${d.key} : ${e.message}`); }

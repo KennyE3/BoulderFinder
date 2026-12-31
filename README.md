@@ -18,7 +18,7 @@ Les favoris, les notes et les scans lancés depuis la carte restent dans le navi
 
 ## Corriger la détection
 
-Dans **Corriger les erreurs**, le tri présente les points un par un : bloc, arbre, construction, falaise, talus. On peut aussi signaler un bloc manquant. L'export produit un fichier `corrections-blocs.json`, qui sert à ajuster le calcul de la certitude.
+Dans **Corriger les erreurs**, le tri présente les points un par un : bloc, arbre, construction, falaise, talus. On peut aussi signaler un bloc manquant et indiquer sa taille. L'export produit un fichier `corrections-blocs.json`, qui sert à ajuster le calcul de la certitude.
 
 ## Ajouter des zones
 
@@ -28,9 +28,10 @@ Les zones sont définies dans `outils/dalles.mjs`. Les dalles presque plates (mo
 
 ## Comment ça marche
 
-1. Le nuage de points d'une dalle de 1 km² est réduit au point le plus bas de chaque maille de 50 cm. Un feuillage laisse passer le laser, un rocher non.
-2. Le terrain est reconstruit sans les objets de moins de 15 m de large. La différence donne la hauteur de chaque bosse.
-3. Chaque bosse reçoit une certitude selon sa forme, sa rugosité, la pente autour et la part de points classés « bâtiment ».
+1. Le nuage de points d'une dalle de 1 km² est réduit au point le plus bas de chaque maille de 50 cm. Un feuillage laisse passer le laser, un rocher non. Sous les arbres denses, un second passage cherche les surfaces où les derniers échos s'arrêtent ensemble.
+2. En Suisse, le modèle de terrain swissALTI3D sert de second avis. Il montre des blocs que le nuage de points voit mal, et l'inverse est vrai aussi. L'absence d'un bloc dans swissALTI3D ne le pénalise jamais.
+3. La pente moyenne est retirée, puis le terrain est reconstruit sans les objets de moins de 15 m de large. La différence donne la hauteur de chaque bosse.
+4. Chaque bosse reçoit une certitude : elle doit avoir des flancs raides, tomber sur presque tout son contour, arrêter le laser, et ne pas être collée à une maison ou à une route (carte swisstopo, Suisse seulement).
 
 | Fichier | Rôle |
 |---|---|
