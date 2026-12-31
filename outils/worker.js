@@ -193,7 +193,102 @@ function hull(P) {                          // enveloppe convexe
 }
 const ramp = (v, bad, good) => Math.max(0, Math.min(1, (v - bad) / (good - bad)));
 
-function detect(g, X0, Y0, dem) {
+// --- Isolement : un bloc tombe tout autour, un talus ou un mur de terrasse d'un seul côté ---
+// Rend, sur 24 directions, la chute au bord du bloc en 2,5 m, pente naturelle du terrain retirée
+function isolement(z, w, h, px, top) {
+  let sx = 0, sy = 0; const inn = new Set(px);
+  for (const k of px) { sx += k % w; sy += (k - k % w) / w; }
+  sx /= px.length; sy /= px.length;
+  const R = Math.min(32, Math.max(18, Math.ceil(Math.sqrt(px.length) * 1.3 + 11))), P = [];
+  for (let y = Math.max(0, Math.round(sy) - R); y < Math.min(h, sy + R); y += 2) for (let x = Math.max(0, Math.round(sx) - R); x < Math.min(w, sx + R); x += 2) if (!inn.has(y * w + x)) P.push([(x - sx) / 2, (y - sy) / 2, z[y * w + x]]);
+  // plan du terrain, en écartant peu à peu ce qui en sort (arbres, maisons, autres blocs)
+  let a = 0, b = 0, keep = P;
+  for (let it = 0; it < 5 && keep.length > 20; it++) {
+    let n = 0, X = 0, Y = 0, Z = 0, xx = 0, yy = 0, xy = 0, xz = 0, yz = 0;
+    for (const [x, y, v] of keep) { n++; X += x; Y += y; Z += v; xx += x * x; yy += y * y; xy += x * y; xz += x * v; yz += y * v; }
+    X /= n; Y /= n; Z /= n; xx = xx / n - X * X; yy = yy / n - Y * Y; xy = xy / n - X * Y; xz = xz / n - X * Z; yz = yz / n - Y * Z;
+    const D = xx * yy - xy * xy || 1; a = (xz * yy - yz * xy) / D; b = (yz * xx - xz * xy) / D; const c = Z - a * X - b * Y;
+    const e = keep.map(([x, y, v]) => Math.abs(v - a * x - b * y - c)), m = Math.max(.6, e.slice().sort((p, q) => p - q)[e.length >> 1] * 3);
+    keep = P.filter(([x, y, v]) => Math.abs(v - a * x - b * y - c) < m);
+  }
+  const d = [];
+  for (let q = 0; q < 24; q++) {
+    const u = Math.cos(q * Math.PI / 12), v = Math.sin(q * Math.PI / 12), L = []; let e = 0;
+    for (let r = 0; r < 60; r++) { const x = Math.round(sx + u * r), y = Math.round(sy + v * r); if (x < 0 || y < 0 || x >= w || y >= h) break; if (inn.has(y * w + x)) e = r; else if (r > e + 8) break; L.push(z[y * w + x]); }
+    let best = -9;
+    for (let i = Math.max(0, e - 6); i < Math.min(L.length - 1, e + 3); i++) { let m = L[i]; for (let j = i; j <= i + 5 && j < L.length; j++) if (L[j] < m) m = L[j]; if (L[i] - m > best) best = L[i] - m; }
+    d.push(best + 2.5 * Math.min(0, a * u + b * v));
+  }
+  const t = d.slice().sort((p, q) => p - q);
+  return { tour: d.filter(v => v > Math.max(1, .35 * top)).length / 24, q25: t[6], med: t[12] };
+}
+
+// --- Contexte : maisons, routes, arbres isolés et rochers connus (carte vectorielle swisstopo) ---
+const CONNUS = [[2561670, 1122451, 'Pierre des Marmettes']];   // une maison est posée dessus : sans exception, elle serait écartée
+const wmN = 2 ** 14, wmW = 20037508.342789244;
+function lv95(tx, ty) {                     // tuile zoom 14 → MN95 (formules swisstopo, précision d'environ 1 m)
+  const lo = tx / wmN * 360 - 180, la = Math.atan(Math.sinh(Math.PI * (1 - 2 * ty / wmN))) * 180 / Math.PI;
+  const l = (lo * 3600 - 26782.5) / 1e4, p = (la * 3600 - 169028.66) / 1e4;
+  return [2600072.37 + 211455.93 * l - 10938.51 * l * p - .36 * l * p * p - 44.54 * l ** 3, 1200147.07 + 308807.95 * p + 3745.25 * l * l + 76.63 * p * p - 194.56 * l * l * p + 119.79 * p ** 3];
+}
+function tuileDe(E, NN) {
+  const y = (E - 2.6e6) / 1e6, x = (NN - 1.2e6) / 1e6;
+  const lo = (2.6779094 + 4.728982 * y + .791484 * y * x + .1306 * y * x * x - .0436 * y ** 3) * 100 / 36, la = (16.9023892 + 3.238272 * x - .270978 * y * y - .002528 * x * x - .0447 * y * y * x - .014 * x ** 3) * 100 / 36;
+  return [(lo + 180) / 360 * wmN, (1 - Math.asinh(Math.tan(la * Math.PI / 180)) / Math.PI) / 2 * wmN];
+}
+function lireTuile(b, tx, ty, on) {         // lecteur minimal du format « Mapbox Vector Tile »
+  let p = 0; const T = new TextDecoder();
+  const vi = () => { let r = 0, m = 1, c; do { c = b[p++]; r += (c & 127) * m; m *= 128; } while (c & 128); return r; };
+  const msg = (end, f) => { while (p < end) { const t = vi(), n = t >> 3, w = t & 7; if (w === 2) { const l = vi(), e = p + l; f(n, e); p = e; } else if (w === 0) f(n, 0, vi()); else { const e = p + (w === 5 ? 4 : 8); f(n, e); p = e; } } };
+  msg(b.length, (n, e) => {
+    if (n !== 3) return;
+    let nom = '', ext = 4096; const K = [], V = [], F = [];
+    msg(e, (k, e2, v) => {
+      if (k === 1) nom = T.decode(b.subarray(p, e2)); else if (k === 5) ext = v; else if (k === 3) K.push(T.decode(b.subarray(p, e2)));
+      else if (k === 4) { let x = null; msg(e2, (q, e3, v3) => { x = q === 1 ? T.decode(b.subarray(p, e3)) : v3; }); V.push(x); }
+      else if (k === 2) { const f = { t: [], g: [] }; msg(e2, (q, e3) => { if (q === 2 || q === 4) { const o = q === 2 ? f.t : f.g; while (p < e3) o.push(vi()); } }); F.push(f); }
+    });
+    if (!/^(building|transportation|landcover_pt|poi)$/.test(nom)) return;
+    for (const f of F) {
+      const g = {}; for (let i = 0; i < f.t.length; i += 2) g[K[f.t[i]]] = V[f.t[i + 1]];
+      const R = []; let x = 0, y = 0, ring;
+      for (let i = 0; i < f.g.length;) { const h = f.g[i++], c = h & 7; if (c === 7) { ring && ring.push(ring[0]); continue; } for (let j = h >> 3; j--;) { const a = f.g[i++], d = f.g[i++]; x += (a >>> 1) ^ -(a & 1); y += (d >>> 1) ^ -(d & 1); if (c === 1) R.push(ring = []); ring.push(lv95(tx + x / ext, ty + y / ext)); } }
+      on(nom, g, R);
+    }
+  });
+}
+async function contexte(X0, Y0) {
+  const C = { bat: [], route: [], arbre: [], roc: CONNUS.slice() }, c = [[-60, -60], [1060, -60], [-60, 1060], [1060, 1060]].map(([a, b]) => tuileDe(X0 + a, Y0 + b));
+  const box = R => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const r of R) for (const [x, y] of r) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } return [a, b, c, d]; };
+  for (let x = Math.floor(Math.min(...c.map(v => v[0]))); x <= Math.max(...c.map(v => v[0])); x++) for (let y = Math.floor(Math.min(...c.map(v => v[1]))); y <= Math.max(...c.map(v => v[1])); y++) {
+    let r; for (let k = 0; ; k++) try { r = await fetch(`https://vectortiles.geo.admin.ch/tiles/ch.swisstopo.base.vt/v1.0.0/14/${x}/${y}.pbf`); if (r.status >= 500) throw 0; break; } catch (e) { if (k > 3) throw Error('Carte swisstopo indisponible'); await new Promise(f => setTimeout(f, 800 * 2 ** k)); }
+    if (!r.ok) continue;
+    lireTuile(new Uint8Array(await r.arrayBuffer()), x, y, (nom, g, R) => {
+      if (nom === 'building') C.bat.push({ R, B: box(R) });
+      else if (nom === 'transportation') { if (/^(motorway|trunk|primary|secondary|tertiary|minor|busway|rail)$/.test(g.class)) C.route.push({ R, B: box(R) }); }
+      else if (nom === 'poi') { if (g.class === 'stone' && g.name) for (const r of R) for (const p of r) C.roc.unshift([...p, g.name]); }
+      else for (const r of R) for (const p of r) if (g.class === 'tree') C.arbre.push(p); else if (g.class === 'rock') C.roc.push(p);
+    });
+  }
+  return C;
+}
+function distance(P, L, plein) {            // en mètres, 99 au-delà de 40 m, 0 à l'intérieur
+  let m = 99;
+  for (const { R, B } of L) {
+    if (P[0] < B[0] - 40 || P[0] > B[2] + 40 || P[1] < B[1] - 40 || P[1] > B[3] + 40) continue;
+    let k = false;
+    for (const r of R) for (let i = 1; i < r.length; i++) {
+      const [ax, ay] = r[i - 1], [bx, by] = r[i], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((P[0] - ax) * dx + (P[1] - ay) * dy) / (dx * dx + dy * dy || 1)));
+      m = Math.min(m, Math.hypot(P[0] - ax - t * dx, P[1] - ay - t * dy));
+      if (plein && (ay > P[1]) !== (by > P[1]) && P[0] < dx * (P[1] - ay) / dy + ax) k = !k;
+    }
+    if (k) return 0;
+  }
+  return m;
+}
+const proche = (P, L) => { let m = 99, n; for (const q of L) { const d = Math.hypot(P[0] - q[0], P[1] - q[1]); if (d < m) { m = d; n = q[2]; } } return [m, n]; };
+
+function detect(g, X0, Y0, dem, C) {
   const low = g.low; fillHoles(low);
   const s = dem ? low : opening(rank(rank(low)), 1);   // retire feuillage, troncs et piquets
   const ground = opening(s, 15);            // terrain sans objets de moins de 15 m
@@ -249,11 +344,23 @@ function detect(g, X0, Y0, dem) {
     const iso = drop.filter(v => v > top * .35).length / drop.length;       // part du contour qui tombe vraiment
     const H2 = hull(rim); let ah = 0; for (let i = 0, j = H2.length - 1; i < H2.length; j = i++) ah += H2[j][0] * H2[i][1] - H2[i][0] * H2[j][1];
     const f = { p: slope, r: rough, s: near / Math.max(1, last), g: cl[1] / all, v: cl[2] / all, b: cl[3] / all, o: cl[0] / all };
-    const c = Math.round(100 * trust(f, L, W, area, top, dem));
-    if (!c && !dem) continue;
+    let c = trust(f, L, W, area, top, dem), nom, S = { tour: 1, q25: 9, med: 9 }, dB = 99, dR = 99, dA = 99;
+    if (!c) continue;
+    if (!dem) S = isolement(s, N, N, px, top);
+    c *= ramp(S.tour, .35, .65) * ramp(S.q25, .3, 1.2) * ramp(S.q25 / top, .05, .22);
+    if (C) {
+      const P = [X0 + sx * PX, Y0 + 1000 - sy * PX], [dn, nm] = proche(P, C.roc);
+      dB = distance(P, C.bat, true); dR = distance(P, C.route); dA = proche(P, C.arbre)[0];
+      if (dn < 9 && top >= 2) { c = Math.max(c, .9); nom = nm; }                   // rocher recensé par swisstopo
+      else c *= (.15 + .85 * ramp(dB, 5, 20)) * (.3 + .7 * ramp(dR, 3, 9)) * (dA < 3 ? .3 : 1);
+      if (!nom && area < 12 && top / W > 1.2) c *= .6;                              // petite colonne : souvent un arbre
+    }
+    c = Math.round(100 * c);
+    if (!c) continue;
     res.push({ e: X0 + sx * PX + .25, n: Y0 + 1000 - sy * PX - .25, h: +top.toFixed(1), f: +Math.max(face, top * .5).toFixed(1), a: Math.round(area),
       L: +L.toFixed(1), W: +W.toFixed(1), z: Math.round(zt), c,
-      q: [rough, f.s, f.g, f.v, f.b, f.o, slope, iso, area / Math.max(1, Math.abs(ah) / 2 * PX * PX), drop[drop.length >> 1] || 0].map(v => +v.toFixed(2)),
+      q: [rough, f.s, f.g, f.v, f.b, f.o, slope, iso, area / Math.max(1, Math.abs(ah) / 2 * PX * PX), S.tour, S.q25, S.med, dB, dR, dA].map(v => +v.toFixed(2)),
+      ...(nom ? { name: nom } : {}),
       p: H2.map(([x, y]) => [+(X0 + x * PX).toFixed(1), +(Y0 + 1000 - y * PX).toFixed(1)]) });
   }
   return { blobs: res, s };
@@ -261,7 +368,7 @@ function detect(g, X0, Y0, dem) {
 // Certitude de 0 à 1 : r = rugosité (feuillage), s = échos arrêtés par la surface, b = part de points « bâtiment », p = pente autour (falaise)
 function trust(f, L, W, area, h, dem) {
   const shape = ramp(L / W, 5, 2.2) * ramp(h / Math.sqrt(area), .1, .35) * ramp(f.p, 1.5, .9);
-  return dem ? .5 * shape : shape * ramp(f.r, .8, .2) * ramp(f.s, .3, .75) * ramp(f.b, .6, .25);
+  return dem ? .5 * shape : shape * ramp(f.r, .8, .2) * ramp(f.s, .2, .6) * ramp(f.b, .6, .25);
 }
 async function gz(buf) { return new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); }
 
@@ -275,7 +382,8 @@ self.onmessage = async ev => {
     if (j.kind === 'dem') await readDem(j.url, g);
     else tot = await (j.kind === 'copc' ? readCopc : readZip)(j.url, g, prog);
     send('calc', {});
-    const { blobs, s } = detect(g, j.X0, j.Y0, j.kind === 'dem');
+    const C = j.X0 > 2e6 ? await contexte(j.X0, j.Y0).catch(() => null) : null;   // carte vectorielle : Suisse seulement
+    const { blobs, s } = detect(g, j.X0, j.Y0, j.kind === 'dem', C);
     if (j.kind === 'dem') return send('done', { blobs });
     let z0 = 1e9; for (const v of s) if (v < z0) z0 = v;
     const u = new Uint16Array(N * N);
