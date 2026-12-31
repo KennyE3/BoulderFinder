@@ -276,7 +276,7 @@ function lireTuile(b, tx, ty, on) {         // lecteur minimal du format « Mapb
       else if (k === 4) { let x = null; msg(e2, (q, e3, v3) => { x = q === 1 ? T.decode(b.subarray(p, e3)) : v3; }); V.push(x); }
       else if (k === 2) { const f = { t: [], g: [] }; msg(e2, (q, e3) => { if (q === 2 || q === 4) { const o = q === 2 ? f.t : f.g; while (p < e3) o.push(vi()); } }); F.push(f); }
     });
-    if (!/^(building|transportation|landcover_pt|poi)$/.test(nom)) return;
+    if (!/^(building|transportation|landcover_pt|poi|water|waterway)$/.test(nom)) return;
     for (const f of F) {
       const g = {}; for (let i = 0; i < f.t.length; i += 2) g[K[f.t[i]]] = V[f.t[i + 1]];
       const R = []; let x = 0, y = 0, ring;
@@ -285,19 +285,37 @@ function lireTuile(b, tx, ty, on) {         // lecteur minimal du format « Mapb
     }
   });
 }
+const cartes = new Map();                   // tuiles déjà lues, partagées entre dalles voisines
+function carte(x, y) {
+  const k = x + '/' + y;
+  if (!cartes.has(k)) {
+    if (cartes.size > 80) cartes.delete(cartes.keys().next().value);
+    const p = (async () => {
+      for (let i = 0; ; i++) try {
+        const r = await fetch(`https://vectortiles.geo.admin.ch/tiles/ch.swisstopo.base.vt/v1.0.0/14/${k}.pbf`);
+        if (r.status >= 500 || r.status === 429) throw 0;
+        return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+      } catch (e) { if (i > 3) throw Error('Carte swisstopo indisponible'); await new Promise(f => setTimeout(f, 800 * 2 ** i)); }
+    })();
+    p.catch(() => cartes.delete(k)); cartes.set(k, p);
+  }
+  return cartes.get(k);
+}
+async function lireCarte(E0, N0, E1, N1, on) {
+  const c = [[E0, N0], [E1, N0], [E0, N1], [E1, N1]].map(([a, b]) => tuileDe(a, b)), X = c.map(v => v[0]), Y = c.map(v => v[1]), L = [];
+  for (let x = Math.floor(Math.min(...X)); x <= Math.max(...X); x++) for (let y = Math.floor(Math.min(...Y)); y <= Math.max(...Y); y++) L.push([x, y, carte(x, y)]);
+  await Promise.all(L.map(l => l[2]));
+  for (const [x, y, p] of L) { const b = await p; if (b) lireTuile(b, x, y, on); }
+}
 async function contexte(X0, Y0) {
-  const C = { bat: [], route: [], arbre: [], roc: CONNUS.slice() }, c = [[-60, -60], [1060, -60], [-60, 1060], [1060, 1060]].map(([a, b]) => tuileDe(X0 + a, Y0 + b));
+  const C = { bat: [], route: [], arbre: [], roc: CONNUS.slice() };
   const box = R => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const r of R) for (const [x, y] of r) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } return [a, b, c, d]; };
-  for (let x = Math.floor(Math.min(...c.map(v => v[0]))); x <= Math.max(...c.map(v => v[0])); x++) for (let y = Math.floor(Math.min(...c.map(v => v[1]))); y <= Math.max(...c.map(v => v[1])); y++) {
-    let r; for (let k = 0; ; k++) try { r = await fetch(`https://vectortiles.geo.admin.ch/tiles/ch.swisstopo.base.vt/v1.0.0/14/${x}/${y}.pbf`); if (r.status >= 500) throw 0; break; } catch (e) { if (k > 3) throw Error('Carte swisstopo indisponible'); await new Promise(f => setTimeout(f, 800 * 2 ** k)); }
-    if (!r.ok) continue;
-    lireTuile(new Uint8Array(await r.arrayBuffer()), x, y, (nom, g, R) => {
+  await lireCarte(X0 - 60, Y0 - 60, X0 + 1060, Y0 + 1060, (nom, g, R) => {
       if (nom === 'building') C.bat.push({ R, B: box(R) });
       else if (nom === 'transportation') { if (/^(motorway|trunk|primary|secondary|tertiary|minor|busway|rail)$/.test(g.class)) C.route.push({ R, B: box(R) }); }
       else if (nom === 'poi') { if (g.class === 'stone' && g.name) for (const r of R) for (const p of r) C.roc.unshift([...p, g.name]); }
-      else for (const r of R) for (const p of r) if (g.class === 'tree') C.arbre.push(p); else if (g.class === 'rock') C.roc.push(p);
-    });
-  }
+      else if (nom === 'landcover_pt') for (const r of R) for (const p of r) if (g.class === 'tree') C.arbre.push(p); else if (g.class === 'rock') C.roc.push(p);
+  });
   return C;
 }
 function distance(P, L, plein) {            // en mètres, 99 au-delà de 40 m, 0 à l'intérieur
@@ -315,6 +333,133 @@ function distance(P, L, plein) {            // en mètres, 99 au-delà de 40 m, 
   return m;
 }
 const proche = (P, L) => { let m = 99, n; for (const q of L) { const d = Math.hypot(P[0] - q[0], P[1] - q[1]); if (d < m) { m = d; n = q[2]; } } return [m, n]; };
+
+// --- Accès : temps de marche depuis la route la plus proche ---
+// Grille de 10 m sur 5 km de côté autour de la dalle. Un sentier se suit à la vitesse de Tobler, hors sentier on va moitié
+// moins vite, puis de plus en plus lentement ; on ne passe ni les pentes de plus de 50° ni les rivières (sauf pont). lire(i, j) rend le relief d'une dalle voisine.
+const GA = 500;
+async function relief10(url) {              // dalle de 2 m lue dans une version réduite : quelques dizaines de Ko
+  if (typeof GeoTIFF === 'undefined') importScripts('https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js');
+  for (let k = 0; ; k++) try { return (await (await GeoTIFF.fromUrl(url)).readRasters({ width: 100, height: 100, samples: [0] }))[0]; }
+  catch (e) { if (k >= 3) return null; await new Promise(f => setTimeout(f, 800 * 2 ** k)); }
+}
+async function acces(X0, Y0, lire) {
+  const M = GA * GA, z = new Float32Array(M).fill(NaN), E0 = X0 - 2000, N1 = Y0 + 3000, L = [];
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) L.push((async () => {
+    const d = await lire(i - 2, j - 2); if (!d) return;
+    for (let y = 0; y < 100; y++) for (let x = 0; x < 100; x++) { const v = d[y * 100 + x]; if (v > -100) z[((4 - j) * 100 + y) * GA + i * 100 + x] = v; }
+  })());
+  await Promise.all(L);
+  if (!(z[250 * GA + 250] > -100)) throw Error('Relief indisponible');   // accès inconnu plutôt que faux
+  const sol = new Uint8Array(M);            // 1 eau, 2 sentier, 3 route
+  const trait = (R, v) => { for (const r of R) for (let i = 1; i < r.length; i++) {
+    const [a, b] = r[i - 1], [c, d] = r[i], n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / 4));
+    for (let q = 0; q <= n; q++) { const x = Math.floor((a + (c - a) * q / n - E0) / 10), y = Math.floor((N1 - b - (d - b) * q / n) / 10); if (x >= 0 && y >= 0 && x < GA && y < GA && sol[y * GA + x] < v) sol[y * GA + x] = v; }
+  } };
+  const plein = R => { let lo = 1e9, hi = -1e9; for (const r of R) for (const p of r) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }
+    for (let y = Math.max(0, Math.floor((N1 - hi) / 10)); y <= Math.min(GA - 1, (N1 - lo) / 10); y++) {
+      const n = N1 - y * 10 - 5, X = []; for (const r of R) for (let i = 1; i < r.length; i++) { const [a, b] = r[i - 1], [c, d] = r[i]; if ((b > n) !== (d > n)) X.push(a + (n - b) / (d - b) * (c - a)); }
+      X.sort((a, b) => a - b); for (let i = 1; i < X.length; i += 2) for (let x = Math.max(0, Math.ceil((X[i - 1] - E0) / 10 - .5)); x < Math.min(GA, (X[i] - E0) / 10 - .5); x++) if (!sol[y * GA + x]) sol[y * GA + x] = 1;
+    } };
+  await lireCarte(E0, Y0 - 2000, X0 + 3000, N1, (nom, g, R) => {
+    if (nom === 'water' && /lake|river/.test(g.class)) plein(R); else if (nom === 'waterway' && g.class === 'river' && g.brunnel !== 'tunnel') trait(R, 1);
+    else if (nom === 'transportation' && g.brunnel !== 'tunnel') {
+      if (/^(trunk|primary|secondary|tertiary|minor)$/.test(g.class)) trait(R, 3);
+      else if (/^(track|path|footway|service|pedestrian|mask_terrain)$/.test(g.class)) trait(R, 2);
+    }
+  });
+  const pente = new Float32Array(M).fill(9);
+  for (let y = 1; y < GA - 1; y++) for (let x = 1; x < GA - 1; x++) { const k = y * GA + x, p = Math.hypot(z[k + 1] - z[k - 1], z[k + GA] - z[k - GA]) / 20; if (p >= 0) pente[k] = p; }
+  // Dijkstra depuis toutes les routes à la fois ; la file est rangée par tranches d'une seconde
+  const MAX = 7200, t = new Float32Array(M).fill(1e9), src = new Int32Array(M).fill(-1), file = Array.from({ length: MAX + 1 }, () => []);
+  for (let k = 0; k < M; k++) if (sol[k] === 3 && z[k] > -100) { t[k] = 0; src[k] = k; file[0].push(k); }
+  for (let s = 0; s <= MAX; s++) for (let q = 0; q < file[s].length; q++) {
+    const k = file[s][q], x = k % GA, y = (k - x) / GA; if (Math.floor(t[k]) !== s) continue;
+    if (!x || !y || x === GA - 1 || y === GA - 1) continue;
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (a || b) {
+      const u = k + a * GA + b; if (t[u] <= t[k] || !(z[u] > -100) || sol[u] === 1 || (a && b && (sol[k + a * GA] === 1 || sol[k + b] === 1) && !(sol[u] > 1 && sol[k] > 1))) continue;   // ni l'eau, ni en diagonale entre deux mailles d'eau
+      const piste = sol[u] > 1 && sol[k] > 1; if (!piste && pente[u] > 1.2) continue;
+      const d = a && b ? 14.14 : 10, i = Math.max(-.7, Math.min(piste ? .7 : 2, (z[u] - z[k]) / d));
+      const v = 6 / 3.6 * Math.exp(-3.5 * Math.abs(i + .05)) * (piste ? 1 : .5 * (1 - .75 * ramp(pente[u], .5, 1.2)));
+      const n = t[k] + d / v; if (n < t[u] && n <= MAX) { t[u] = n; src[u] = src[k]; file[Math.floor(n)].push(u); }
+    }
+  }
+  return (e, n) => {                        // [minutes de marche ou -1, pente du terrain en degrés, dénivelé]
+    const x = Math.floor((e - E0) / 10), y = Math.floor((N1 - n) / 10), P = []; let m = 1e9, k0 = -1;
+    for (let q = 0; q < 3 && k0 < 0; q++) for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) { const k = (y + j) * GA + x + i; if (t[k] < m) { m = t[k]; k0 = k; } }   // au pied du bloc, sinon au plus près
+    for (let j = -3; j < 4; j++) for (let i = -3; i < 4; i++) {
+      const k = (y + j) * GA + x + i; if (pente[k] < 9) P.push(pente[k]);
+    }
+    P.sort((a, b) => a - b);
+    return [k0 < 0 ? -1 : Math.round(m / 60), P.length ? Math.round(Math.atan(P[P.length >> 1]) * 57.3) : -1, k0 < 0 ? 0 : Math.round(z[k0] - z[src[k0]])];
+  };
+}
+// Bloc ou bout de versant ? Appris sur plus de 100 points triés sur le terrain. Une « hauteur » qui vient surtout de la pente,
+// un contour qui ne tombe que d'un côté : c'est un talus. Rend une probabilité ; q = mesures gardées avec le bloc.
+function versant(q, h, a) {
+  const pente = q[6], iso = q[7], tour = q[9];
+  return 1 / (1 + Math.exp(3.7 + .97 * Math.log(.15 + pente * Math.sqrt(a) / h) - 3.01 * iso - 3.01 * tour));
+}
+// Points classés « bâtiment » ou « ouvrage » par swisstopo : même une petite part trahit un mur ou une cabane
+const tri = (q, h, a) => ramp(versant(q, h, a), .2, .45) * ramp(q[4], .45, .12) * ramp(q[5], .7, .35);
+
+// --- Blocs collés à la pente ---
+// Le terrain rejoint leur sommet en amont : ils ne ressortent pas comme une bosse. On cherche donc une face courte et bien
+// plus raide que la pente autour, qui tourne autour du bloc et dépasse de chaque côté. Un talus ne fait ni l'un ni l'autre.
+function adosses(z, X0, Y0, C, blobs) {
+  const M = N * N, z0 = z[0], d = new Float32Array(M), r = 20, nb = i => Math.min(i, r) + Math.min(N - 1 - i, r) + 1;
+  for (let i = 0; i < M; i++) d[i] = z[i] - z0;
+  const m = somme(d, r), R = new Uint8Array(M), res = [];
+  for (let y = 0, k = 0; y < N; y++) for (let x = 0; x < N; x++, k++) m[k] /= nb(x) * nb(y);
+  for (let y = 12; y < N - 12; y++) for (let x = 12; x < N - 12; x++) {      // mailles bien plus raides que la pente moyenne
+    const k = y * N + x, g = Math.hypot(z[k + 1] - z[k - 1], z[k + N] - z[k - N]); if (g < 1.4) continue;
+    if (g > Math.hypot(m[k + 10] - m[k - 10], m[k + 10 * N] - m[k - 10 * N]) / 10 + .9) R[k] = 1;
+  }
+  const dens = somme(R, 40), own = new Uint8Array(M), med = l => l.sort((a, b) => a - b)[l.length >> 1];
+  for (let k0 = 0; k0 < M; k0++) if (R[k0] && !own[k0]) {
+    const px = [k0]; own[k0] = 1;
+    for (let i = 0; i < px.length; i++) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const u = px[i] + a * N + b; if (R[u] && !own[u]) { own[u] = 1; px.push(u); } }
+    const n = px.length; if (n < 6 || n > 400) continue;
+    let sx = 0, sy = 0, gx = 0, gy = 0, c2 = 0, s2 = 0, fl = 0, zt = -1e9;
+    for (const k of px) {
+      const x = z[k - 1] - z[k + 1], y = z[k - N] - z[k + N], t = Math.hypot(x, y); sx += k % N; sy += (k - k % N) / N; gx += x; gy += y; c2 += x / t; s2 += y / t; fl += t / n;
+      if (z[k] > zt) zt = z[k];
+    }
+    sx /= n; sy /= n; if (Math.min(sx, sy) < 25 || Math.max(sx, sy) > N - 26) continue;
+    const q = Math.hypot(gx, gy) || 1, kc = Math.round(sy) * N + Math.round(sx); gx /= q; gy /= q;       // direction de la face, vers le bas
+    const mx = (m[kc - 10] - m[kc + 10]) / 10, my = (m[kc - 10 * N] - m[kc + 10 * N]) / 10, p = Math.hypot(mx, my), pd = Math.max(0, mx * gx + my * gy);
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (const k of px) { const x = k % N - sx, y = (k - k % N) / N - sy, a = x * gx + y * gy, b = y * gx - x * gy; if (a < a0) a0 = a; if (a > a1) a1 = a; if (b < b0) b0 = b; if (b > b1) b1 = b; }
+    const at = (a, b) => { const x = Math.round(sx + a * gx - b * gy), y = Math.round(sy + a * gy + b * gx); return z[Math.max(0, Math.min(N - 1, y)) * N + Math.max(0, Math.min(N - 1, x))]; };
+    const H = [], P = [], cote = [];
+    for (let b = Math.ceil(b0); b <= b1; b++) {                               // hauteur de la face, pente ambiante déduite
+      let hi = 0; for (let a = Math.floor(a0) - 3; a <= a1 + 2; a++) for (let e = 2; e <= 8; e++) hi = Math.max(hi, at(a, b) - at(a + e, b) - pd * e * .5);
+      H.push(hi); P.push((at(a1 + 2, b) - at(a1 + 8, b)) / 3);
+    }
+    const h = H.sort((a, b) => a - b)[H.length * .75 | 0] || 0; if (h < 2) continue;
+    const a = (a0 + a1) / 2 - 3, haut = at(a, (b0 + b1) / 2);
+    for (const s of [-1, 1]) { const l = []; for (let e = 4; e <= 12; e += 2) l.push(haut - at(a, s > 0 ? b1 + e : b0 - e)); cote.push(med(l)); }
+    const L = (b1 - b0 + 1) / 2, D = (a1 - a0 + 1) / 2, tour = 1 - Math.hypot(c2, s2) / n, de = (dens[kc] - n) / 6561, pied = med(P), lo = Math.min(...cote) / h, up = Math.max(...cote) / h;
+    let c = ramp(lo, .1, .5) * ramp(up, .3, .6) * ramp(tour, .04, .2) * ramp(de, .12, .05) * ramp(pied, 1.1, .7) * ramp(L, 22, 16) * ramp(L, 1.5, 3) * ramp(fl, 1.5, 1.9) * ramp(p, 1.2, .9);
+    if (c < .3) continue;
+    const e = X0 + sx * PX + .25, no = Y0 + 1000 - sy * PX - .25; let dB = 99, dR = 99;
+    if (C) { dB = distance([e, no], C.bat, true); dR = distance([e, no], C.route); c *= (.15 + .85 * ramp(dB, 5, 15)) * (.3 + .7 * ramp(dR, 3, 9)); }   // murs de soutènement
+    if (c < .3 || blobs.some(b => b.c >= 40 && Math.hypot(b.e - e, b.n - no) < Math.max(4, Math.sqrt(b.a / Math.PI) + 2))) continue;
+    const rim = []; for (const k of px) { const x = k % N, y = (k - x) / N; rim.push([x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]); }
+    res.push({ e: +e.toFixed(1), n: +no.toFixed(1), h: +h.toFixed(1), f: +h.toFixed(1), a: Math.round(n / 4), L: +Math.max(L, D).toFixed(1), W: +Math.min(L, D).toFixed(1), z: Math.round(zt), c: Math.round(100 * c), ad: 1,
+      q: [p, pied, de, tour, lo, up, fl, L, D, dB, dR].map(v => +v.toFixed(2)), p: hull(rim).map(([x, y]) => [+(X0 + x * PX).toFixed(1), +(Y0 + 1000 - y * PX).toFixed(1)]) });
+  }
+  return res;
+}
+
+// Met à niveau des résultats déjà calculés, sans relire le LiDAR : tri (version 5 seulement, il est déjà fait ensuite),
+// blocs collés à la pente si le relief est fourni, accès
+const niveau = (blobs, v, C, f, alti, X0, Y0) => {
+  const o = blobs.filter(b => !b.ad).map(b => ({ ...b, c: v > 5 || b.name || C && b.h >= 2 && proche([b.e, b.n], C.roc)[0] < 9 ? b.c : Math.round(b.c * tri(b.q, b.h, b.a)) })).filter(b => b.c >= 10);
+  if (alti) { fillHoles(alti); o.push(...adosses(alti, X0, Y0, C, o)); }
+  if (f) for (const b of o) b.r = f(b.e, b.n);
+  return o;
+};
 
 // Retire le feuillage maille par maille : là où presque aucun dernier écho (< 20 %, sur 2,5 m) ne s'arrête
 // sur la surface, on la remplace par la surface sûre la plus proche et la plus basse.
@@ -335,10 +480,10 @@ function detect(g, X0, Y0, dem, C) {
   const blobs = passe(g, fort, X0, Y0, 'fort', C).filter(b => b.c >= 10);
   const ajoute = (L, nom) => { for (const a of L) if (!blobs.some(b => Math.hypot(a.e - b.e, a.n - b.n) < Math.max(3, Math.sqrt(b.a / Math.PI) + 1) && (b.c >= a.c || b.c >= 40))) { a[nom] = 1; blobs.push(a); } };
   ajoute(passe(g, fin, X0, Y0, 'fin', C), 'fin');
-  if (g.alti) { fillHoles(g.alti); ajoute(passe(g, g.alti, X0, Y0, 'alti', C).filter(b => b.c >= 10), 'alti'); }
+  if (g.alti) { fillHoles(g.alti); ajoute(passe(g, g.alti, X0, Y0, 'alti', C).filter(b => b.c >= 10), 'alti'); blobs.push(...adosses(g.alti, X0, Y0, C, blobs)); }
   // Relief : la vraie surface là où le laser l'a touchée, la surface nettoyée ailleurs
   const s = fort.slice(); for (let i = 0; i < s.length; i++) if (low[i] - s[i] < .8) s[i] = low[i];
-  for (const b of blobs) if (b.alti) {       // bloc vu seulement par swissALTI3D : c'est ce relief-là qu'il faut montrer
+  for (const b of blobs) if (b.alti || b.ad) {       // bloc vu seulement par swissALTI3D : c'est ce relief-là qu'il faut montrer
     const r = Math.ceil(b.L) + 8, cx = Math.round((b.e - X0) * 2), cy = Math.round((Y0 + 1000 - b.n) * 2);
     for (let y = Math.max(0, cy - r); y <= Math.min(N - 1, cy + r); y++) for (let x = Math.max(0, cx - r); x <= Math.min(N - 1, cx + r); x++) if (Math.hypot(x - cx, y - cy) <= r) s[y * N + x] = g.alti[y * N + x];
   }
@@ -408,6 +553,7 @@ function passe(g, s, X0, Y0, mode, C) {
     if (!dem) S = isolement(s, N, N, px, top);
     c *= ramp(S.tour, .35, .65) * ramp(S.q25, .3, 1.2) * ramp(S.q25 / top, .05, .22);
     const fl = raide.length ? raide[raide.length * .85 | 0] : 9; c *= ramp(fl, .6, .9);   // flancs trop doux : une butte sur laquelle on marche
+    c *= dem ? 1 : tri([0, 0, 0, 0, f.b, f.o, slope, iso, 0, S.tour], top, area);
     if (C) {
       const P = [X0 + sx * PX, Y0 + 1000 - sy * PX], [dn, nm] = proche(P, C.roc);
       dB = distance(P, C.bat, true); dR = distance(P, C.route); dA = proche(P, C.arbre)[0];
@@ -443,7 +589,9 @@ async function gz(buf) { return new Response(new Blob([buf]).stream().pipeThroug
 
 self.onmessage = async ev => {
   const j = ev.data;
+  const lireAcces = () => j.voisins ? acces(j.X0, j.Y0, (a, b) => { const u = j.voisins[a + ',' + b]; return u && relief10(u); }).catch(() => null) : null;
   try {
+    if (j.kind === 'maj') return send('done', { blobs: niveau(j.blobs, j.v, j.X0 > 2e6 ? await contexte(j.X0, j.Y0) : null, await lireAcces(), j.alti ? await readAlti(j.alti) : null, j.X0, j.Y0) });
     const g = makeGrid(j.X0, j.Y0);
     let t = 0;
     const prog = (v, tot) => { if (Date.now() - t > 250) { t = Date.now(); send('prog', { v: Math.min(1, v), tot }); } };
@@ -455,6 +603,7 @@ self.onmessage = async ev => {
     const C = j.X0 > 2e6 ? await contexte(j.X0, j.Y0).catch(() => null) : null;   // carte vectorielle : Suisse seulement
     const { blobs, s } = detect(g, j.X0, j.Y0, j.kind === 'dem', C);
     if (j.kind === 'dem') return send('done', { blobs });
+    const f = await lireAcces(); if (f) for (const b of blobs) b.r = f(b.e, b.n);
     let z0 = 1e9; for (const v of s) if (v < z0) z0 = v;
     const u = new Uint16Array(N * N);
     for (let i = 0; i < u.length; i++) u[i] = Math.min(65535, (s[i] - z0) * 20);   // pas de 5 cm
