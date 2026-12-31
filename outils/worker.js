@@ -245,12 +245,16 @@ function detect(g, X0, Y0, dem) {
     const rough = lap.length ? lap[lap.length >> 1] : 9, all = cl[0] + cl[1] + cl[2] + cl[3] || 1;
     const gx = Math.max(16, Math.min(N - 17, Math.round(sx))), gk = Math.max(16, Math.min(N - 17, Math.round(sy))) * N + gx;
     const slope = Math.hypot(ground[gk + 16] - ground[gk - 16], ground[gk + 16 * N] - ground[gk - 16 * N]) / 16;
+    // mesures gardées avec chaque bloc : elles permettent de corriger la certitude sans rescanner
+    const iso = drop.filter(v => v > top * .35).length / drop.length;       // part du contour qui tombe vraiment
+    const H2 = hull(rim); let ah = 0; for (let i = 0, j = H2.length - 1; i < H2.length; j = i++) ah += H2[j][0] * H2[i][1] - H2[i][0] * H2[j][1];
     const f = { p: slope, r: rough, s: near / Math.max(1, last), g: cl[1] / all, v: cl[2] / all, b: cl[3] / all, o: cl[0] / all };
     const c = Math.round(100 * trust(f, L, W, area, top, dem));
     if (!c && !dem) continue;
     res.push({ e: X0 + sx * PX + .25, n: Y0 + 1000 - sy * PX - .25, h: +top.toFixed(1), f: +Math.max(face, top * .5).toFixed(1), a: Math.round(area),
       L: +L.toFixed(1), W: +W.toFixed(1), z: Math.round(zt), c,
-      p: hull(rim).map(([x, y]) => [+(X0 + x * PX).toFixed(1), +(Y0 + 1000 - y * PX).toFixed(1)]) });
+      q: [rough, f.s, f.g, f.v, f.b, f.o, slope, iso, area / Math.max(1, Math.abs(ah) / 2 * PX * PX), drop[drop.length >> 1] || 0].map(v => +v.toFixed(2)),
+      p: H2.map(([x, y]) => [+(X0 + x * PX).toFixed(1), +(Y0 + 1000 - y * PX).toFixed(1)]) });
   }
   return { blobs: res, s };
 }

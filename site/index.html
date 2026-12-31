@@ -64,6 +64,12 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 #sheet textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:60px;resize:vertical;font-size:16px}
 #sheet svg{width:100%;height:96px;display:block;background:var(--soft);border-radius:8px}
 #sheet a{color:var(--acc)}
+#jt{margin:12px 0 6px;font-weight:600}
+.choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.choix button{padding:0 4px;min-height:46px}
+.choix [data-v=bloc]{background:#1c6b3a;border-color:#1c6b3a;color:#fff;font-weight:600}
+.choix [aria-pressed=true]{outline:3px solid #2f7fd6;outline-offset:1px}
+#sheet:not(.tri) .tri1,#sheet:not(.tri) #passer,#sheet.tri dl,#sheet.tri #close,#sheet.tri textarea,#sheet.tri #links,#sheet.tri #star{display:none}
 #v3d{position:relative}
 #cv{width:100%;height:230px;display:block;background:#dfe7ea;border-radius:8px;touch-action:none;cursor:grab}
 #grand{position:absolute;right:6px;top:6px;padding:0 12px;font-size:14px;min-height:40px}
@@ -80,6 +86,7 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 @media(max-width:760px){
  #panel{left:0;right:0;bottom:0;width:auto;border-radius:14px 14px 0 0;max-height:56%;padding-bottom:16px}
  #sheet{left:0;right:0;bottom:0;width:auto;border-radius:14px 14px 0 0;max-height:62%;z-index:3}
+ #sheet.tri{max-height:76%;padding-top:10px}#sheet.tri #cv{height:190px}#sheet.tri #aide,#sheet.tri #sub{display:none}#sheet.tri h2{font-size:18px}#sheet.tri #jt{margin:8px 0 6px}
  .ol-attribution{bottom:auto!important;top:166px;right:10px}
 }
 </style>
@@ -120,6 +127,14 @@ if (window.bloque || !window.ol || !window.proj4) alerte();
     <label class="chk"><input type="checkbox" id="fav">Seulement mes favoris</label>
   </details>
   <details>
+    <summary>Corriger les erreurs</summary>
+    <p class="small">Dis pour chaque point si c'est un bloc ou non, puis exporte tes corrections pour améliorer la détection.</p>
+    <div class="row"><button id="trier">Trier les blocs à l'écran</button></div>
+    <div class="row"><button id="manque">Signaler un bloc manquant</button></div>
+    <div class="row"><button id="corr">Exporter mes corrections</button></div>
+    <div id="bilan" class="small"></div>
+  </details>
+  <details>
     <summary>Mes données</summary>
     <p class="small">Les scans restent dans ce navigateur. Pour les retrouver sur ton téléphone, exporte ici et importe là-bas. Le fichier s'ouvre aussi dans QGIS.</p>
     <div class="row"><button id="exp">Exporter</button><button id="imp">Importer</button><input type="file" id="file" accept=".geojson,.json" hidden></div>
@@ -138,7 +153,10 @@ if (window.bloque || !window.ol || !window.proj4) alerte();
   <div id="v3d"><canvas id="cv" tabindex="0" role="img" aria-label="Vue 3D du bloc. Glisse ou utilise les flèches pour tourner."></canvas><button id="grand">Agrandir</button><p class="small" id="aide"></p></div>
   <div id="prof" hidden></div>
   <div id="photo" hidden></div>
-  <div class="row"><button id="star"></button><button id="nope"></button></div>
+  <div id="juge"><p id="jt"></p><div class="choix">
+    <button data-v="bloc">Bloc</button><button data-v="arbre">Arbre</button><button data-v="construction">Construction</button><button data-v="falaise">Falaise</button><button data-v="talus">Talus ou sol</button><button data-v="" id="passer">Passer</button>
+  </div><div class="row tri1"><button id="retour">Revenir au précédent</button><button id="fintri">Terminer</button></div></div>
+  <div class="row"><button id="star"></button></div>
   <textarea id="note" placeholder="Note : rocher, réception, accès…" aria-label="Note"></textarea>
   <p id="links"></p>
 </section>
@@ -390,12 +408,16 @@ function detect(g, X0, Y0, dem) {
     const rough = lap.length ? lap[lap.length >> 1] : 9, all = cl[0] + cl[1] + cl[2] + cl[3] || 1;
     const gx = Math.max(16, Math.min(N - 17, Math.round(sx))), gk = Math.max(16, Math.min(N - 17, Math.round(sy))) * N + gx;
     const slope = Math.hypot(ground[gk + 16] - ground[gk - 16], ground[gk + 16 * N] - ground[gk - 16 * N]) / 16;
+    // mesures gardées avec chaque bloc : elles permettent de corriger la certitude sans rescanner
+    const iso = drop.filter(v => v > top * .35).length / drop.length;       // part du contour qui tombe vraiment
+    const H2 = hull(rim); let ah = 0; for (let i = 0, j = H2.length - 1; i < H2.length; j = i++) ah += H2[j][0] * H2[i][1] - H2[i][0] * H2[j][1];
     const f = { p: slope, r: rough, s: near / Math.max(1, last), g: cl[1] / all, v: cl[2] / all, b: cl[3] / all, o: cl[0] / all };
     const c = Math.round(100 * trust(f, L, W, area, top, dem));
     if (!c && !dem) continue;
     res.push({ e: X0 + sx * PX + .25, n: Y0 + 1000 - sy * PX - .25, h: +top.toFixed(1), f: +Math.max(face, top * .5).toFixed(1), a: Math.round(area),
       L: +L.toFixed(1), W: +W.toFixed(1), z: Math.round(zt), c,
-      p: hull(rim).map(([x, y]) => [+(X0 + x * PX).toFixed(1), +(Y0 + 1000 - y * PX).toFixed(1)]) });
+      q: [rough, f.s, f.g, f.v, f.b, f.o, slope, iso, area / Math.max(1, Math.abs(ah) / 2 * PX * PX), drop[drop.length >> 1] || 0].map(v => +v.toFixed(2)),
+      p: H2.map(([x, y]) => [+(X0 + x * PX).toFixed(1), +(Y0 + 1000 - y * PX).toFixed(1)]) });
   }
   return { blobs: res, s };
 }
@@ -668,6 +690,10 @@ async function moved() {
   }
   status(); ui(); grid(); nu(); charger();
 }
+async function dalle(k) {
+  const r = await fetch('data/' + k + '.json.gz', { cache: 'no-cache' }); if (!r.ok) throw Error(r.status);
+  scans.set(k, prep(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()));
+}
 async function charger() {                  // dalles publiées visibles à l'écran
   if (!publies.size || Z() < 12.5) return;
   const e = ol.proj.transformExtent(map.getView().calculateExtent(map.getSize()), M, 'EPSG:2056'), l = [];
@@ -677,10 +703,7 @@ async function charger() {                  // dalles publiées visibles à l'é
   await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { while (l.length) {
     const k = l.pop(), d = publies.get(k); d.vu = true;
     if ((scans.get(k) || {}).relief) continue;           // un scan fait ici reste prioritaire
-    try {
-      const r = await fetch('data/' + k + '.json.gz'); if (!r.ok) throw Error(r.status);
-      scans.set(k, prep(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json())); ok++;
-    } catch (e) { d.vu = false; console.warn(k, e); }
+    try { await dalle(k); ok++; } catch (e) { d.vu = false; console.warn(k, e); }
   } }));
   if (ok) { refresh(); grid(); ui(); }
 }
@@ -744,7 +767,7 @@ async function show(b) {
   if (!b) return;
   if (innerWidth < 760) {                    // garde le bloc visible au-dessus de la fiche
     const c = b.feat.getGeometry().getCoordinates(), px = map.getPixelFromCoordinate(c), v = map.getView();
-    if (px && px[1] > innerHeight * .33) v.animate({ center: [c[0], c[1] - innerHeight * .3 * v.getResolution()], duration: 250 });
+    if (px && px[1] > innerHeight * .33) v.animate({ center: [c[0], c[1] - innerHeight * (tri ? .36 : .3) * v.getResolution()], duration: 250 });
   }
   const m = marks[b.id] || {}, p = b.scan.split('_')[0], [lon, lat] = conv([b.e, b.n], PAYS[p].epsg, LL), ll = lat.toFixed(6) + ',' + lon.toFixed(6);
   $('ttl').textContent = (b.name || 'Bloc') + ', ' + fmt(b.h);
@@ -756,7 +779,9 @@ async function show(b) {
   row(dl, p === 'CH' ? 'Coordonnées suisses' : 'Lambert 93', Math.round(b.e) + ' / ' + Math.round(b.n));
   row(dl, 'GPS', lat.toFixed(5) + ', ' + lon.toFixed(5));
   $('star').textContent = m.fav ? '★ Favori' : '☆ Favori'; $('star').setAttribute('aria-pressed', !!m.fav);
-  $('nope').textContent = "Pas un bloc"; $('note').value = m.note || '';
+  for (const k of document.querySelectorAll('.choix button')) k.setAttribute('aria-pressed', !!m.v && k.dataset.v === m.v);
+  $('juge').hidden = !!b.dem; $('jt').textContent = tri ? `${tri.i + 1} sur ${tri.l.length} : qu'est-ce que c'est ?` : "Qu'est-ce que c'est ?";
+  $('note').value = m.note || '';
   const a = $('links'); a.textContent = '';
   link(a, `https://www.google.com/maps/dir/?api=1&destination=${ll}`, 'Itinéraire'); a.append(' · ');
   if (p === 'CH') link(a, `https://map.geo.admin.ch/#/map?lang=fr&center=${b.e.toFixed(0)},${b.n.toFixed(0)}&z=12&crosshair=marker`, 'Carte swisstopo');
@@ -861,7 +886,7 @@ function draw3d() {                         // terrain dessiné du fond vers l'a
   addEventListener('resize', redraw);
   document.querySelectorAll('[name=vue]').forEach(r => r.onchange = vue);
 }
-function mark(o) { if (!sel) return; const m = { ...marks[sel.id], ...o }; if (!m.fav && !m.no && !m.note) delete marks[sel.id]; else marks[sel.id] = { ...m, scan: sel.scan }; store.set('marks', marks); }
+function mark(o) { if (!sel) return; const m = { ...marks[sel.id], ...o }; if (!m.fav && !m.no && !m.note && !m.v) delete marks[sel.id]; else marks[sel.id] = { ...m, scan: sel.scan }; store.set('marks', marks); }
 
 // --- Recherche ---
 let qt;
@@ -906,11 +931,58 @@ const start = l => { queue.push(...l); todo = todo.filter(k => !l.includes(k)); 
 $('scan').onclick = () => start([here]);
 $('all').onclick = () => start([...todo]);
 $('stop').onclick = () => { queue = []; if (run) { run.stopped = true; run.stop && run.stop(); } };
-$('close').onclick = () => show(null);
+$('close').onclick = () => tri ? finTri() : show(null);
 $('star').onclick = () => { mark({ fav: !(marks[sel.id] || {}).fav }); refresh(); show(sel); };
-$('nope').onclick = () => { mark({ no: true, fav: false }); show(null); refresh(); };
+// ===== Corrections =====
+let tri = null, pose = false;
+const manques = store.get('manques', []), manqueSrc = new ol.source.Vector();
+map.addLayer(new ol.layer.Vector({ source: manqueSrc, style: st({ image: new ol.style.RegularShape({ points: 4, radius: 10, radius2: 0, angle: 0, stroke: line('#0b57d0', 4) }) }) }));
+function bilan() {
+  manqueSrc.clear(); manques.forEach((m, i) => { const f = new ol.Feature(new ol.geom.Point(ol.proj.fromLonLat([m.lon, m.lat]))); f.set('manque', i); manqueSrc.addFeature(f); });
+  const v = Object.values(marks).filter(m => m.v), ok = v.filter(m => m.v === 'bloc').length;
+  $('bilan').textContent = v.length || manques.length ? `${ok} bloc${ok > 1 ? 's' : ''} confirmé${ok > 1 ? 's' : ''}, ${v.length - ok} erreur${v.length - ok > 1 ? 's' : ''}, ${manques.length} manquant${manques.length > 1 ? 's' : ''}.` : '';
+}
+function juger(v) {
+  if (!sel || sel.dem) return;
+  if (v) { const m = marks[sel.id] || {}, meme = !tri && m.v === v; mark({ v: meme ? null : v, no: !meme && v !== 'bloc' }); bilan(); }
+  if (tri) { tri.i++; suivant(); } else { const b = sel; refresh(); show((marks[b.id] || {}).no ? null : b); }
+}
+function suivant() {
+  if (tri.i >= tri.l.length) return finTri('Tri terminé. Pense à exporter tes corrections.');
+  const b = tri.l[tri.i], v = map.getView(); v.cancelAnimations(); v.setCenter(b.feat.getGeometry().getCoordinates()); if (v.getZoom() < 17.5) v.setZoom(17.5);
+  show(b);
+}
+function finTri(t) { tri = null; $('sheet').classList.remove('tri'); show(null); note = t || ''; refresh(); }
+$('trier').onclick = () => {
+  const l = blobSrc.getFeaturesInExtent(map.getView().calculateExtent(map.getSize())).map(f => f.get('b')).filter(b => !b.dem && !(marks[b.id] || {}).v);
+  if (!l.length) { $('info').textContent = "Aucun bloc à trier à l'écran. Déplace la carte ou change les filtres."; return; }
+  for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; }   // ordre au hasard : échantillon plus juste
+  tri = { l, i: 0 }; $('sheet').classList.add('tri'); suivant();
+};
+$('retour').onclick = () => { if (tri && tri.i) { tri.i--; suivant(); } };
+$('fintri').onclick = () => finTri();
+document.querySelectorAll('.choix button').forEach(b => b.onclick = () => juger(b.dataset.v));
+addEventListener('keydown', e => { if (!tri || /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'radio') return; const b = document.querySelectorAll('.choix button')[+e.key - 1]; if (b) b.click(); });
+$('manque').onclick = () => { pose = !pose; $('manque').textContent = pose ? "Touche l'emplacement sur la carte" : 'Signaler un bloc manquant'; };
+function poser(c) {
+  const [lon, lat] = ol.proj.toLonLat(c).map(v => +v.toFixed(7)); manques.push({ lon, lat }); store.set('manques', manques);
+  $('manque').click(); bilan(); $('info').textContent = 'Bloc manquant noté. Touche la croix bleue pour la retirer.';
+}
+$('corr').onclick = async () => {
+  const ids = Object.entries(marks).filter(([, m]) => m.v); if (!ids.length && !manques.length) { $('info').textContent = 'Aucune correction pour le moment.'; return; }
+  for (const k of new Set(ids.map(([, m]) => m.scan))) if (!scans.has(k) && publies.has(k)) await dalle(k);
+  const tous = new Map([...scans.values()].flatMap(s => s.blobs.map(b => [b.id, b])));
+  const avis = ids.map(([id, m]) => { const b = tous.get(id), { feat, scan, dem, id: _, ...o } = b || {}; return { id, dalle: m.scan, avis: m.v, note: m.note, bloc: b ? o : null }; });
+  sauver('corrections-blocs.json', { type: 'corrections-blocs', version: 1, reglages: { hmin: cfg.hmin, hmax: cfg.hmax, sur: cfg.sur }, avis, manques });
+};
+bilan();
 $('note').oninput = e => mark({ note: e.target.value });
-map.on('singleclick', ev => { const f = map.forEachFeatureAtPixel(ev.pixel, f => f, { layerFilter: l => l === blobLayer, hitTolerance: 10 }); $('hits').textContent = ''; show(f ? f.get('b') : null); });
+map.on('singleclick', ev => {
+  if (pose) return poser(ev.coordinate);
+  const mq = map.forEachFeatureAtPixel(ev.pixel, f => f.get('manque'), { layerFilter: l => l.getSource() === manqueSrc, hitTolerance: 8 });
+  if (mq !== undefined) { manques.splice(mq, 1); store.set('manques', manques); return bilan(); }
+  if (tri) return;
+  const f = map.forEachFeatureAtPixel(ev.pixel, f => f, { layerFilter: l => l === blobLayer, hitTolerance: 10 }); $('hits').textContent = ''; show(f ? f.get('b') : null); });
 map.on('pointermove', ev => { if (!ev.dragging) map.getTargetElement().style.cursor = map.hasFeatureAtPixel(ev.pixel, { layerFilter: l => l === blobLayer, hitTolerance: 6 }) ? 'pointer' : ''; });
 map.on('moveend', moved);
 $('gps').onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => {
@@ -918,14 +990,17 @@ $('gps').onclick = () => navigator.geolocation ? navigator.geolocation.getCurren
 }, e => { $('info').textContent = e.code === 1 ? "Position refusée. Autorise-la dans le navigateur (la page doit être en https sur téléphone)." : 'Position introuvable.'; }, { enableHighAccuracy: true, timeout: 15000 }) : 0;
 
 // --- Export / import (GeoJSON) ---
+function sauver(nom, o) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: 'application/json' }));
+  a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
 $('exp').onclick = () => {
   const feats = [];
   for (const s of scans.values()) { const [p] = split(s.key); for (const b of s.blobs) {
     const { feat, scan, dem, m, p: poly, ...o } = b;
     feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: conv([b.e, b.n], PAYS[p].epsg, LL).map(v => +v.toFixed(7)) }, properties: { hauteur: b.h, certitude: b.c, dalle: s.key, annee: s.year, bloc: { ...o, p: poly }, marque: marks[b.id] || null } });
   } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ type: 'FeatureCollection', dalles: [...scans.values()].map(({ key, year, date }) => ({ key, year, date })), features: feats })], { type: 'application/geo+json' }));
-  a.download = 'blocs.geojson'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  sauver('blocs.geojson', { type: 'FeatureCollection', dalles: [...scans.values()].map(({ key, year, date }) => ({ key, year, date })), features: feats });
 };
 $('imp').onclick = () => $('file').click();
 $('file').onchange = async e => {

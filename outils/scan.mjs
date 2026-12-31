@@ -31,7 +31,7 @@ for (const d of moi) {
     const g = moteur.makeGrid(X0, Y0), tot = await (d.url.endsWith('.laz') ? moteur.readCopc : moteur.readZip)(d.url, g, () => {});
     const t1 = Date.now(), { blobs, s } = moteur.detect(g, X0, Y0);
     const garde = blobs.filter(b => b.h >= 2 && b.c >= 20).map(b => ({ ...b, e: +b.e.toFixed(1), n: +b.n.toFixed(1), ...(b.h >= 2.5 && b.c >= 40 ? { m: carre(s, b, X0, Y0) } : {}) }));
-    fs.writeFileSync(`resultats/${d.key}.json.gz`, zlib.gzipSync(JSON.stringify({ key: d.key, year: d.an, date: new Date().toISOString().slice(0, 10), blobs: garde }), { level: 9 }));
+    fs.writeFileSync(`resultats/${d.key}.json.gz`, zlib.gzipSync(JSON.stringify({ v: 2, key: d.key, year: d.an, date: new Date().toISOString().slice(0, 10), blobs: garde }), { level: 9 }));
     faits++; octets += tot;
     console.log(`${d.key} : ${garde.filter(b => b.m).length} blocs, ${(tot / 1e6).toFixed(0)} Mo lus en ${((t1 - t) / 1000).toFixed(0)} s, calcul ${((Date.now() - t1) / 1000).toFixed(1)} s`);
   } catch (e) { rates++; console.log(`::warning::${d.key} : ${e.message}`); }
