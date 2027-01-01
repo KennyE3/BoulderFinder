@@ -1354,8 +1354,20 @@ function viser() {
 async function terrain(b) {
   let w, h, z, x0, y0;                      // x0, y0 : coin nord-ouest
   if (b.m) {
-    const [mw, pas, code] = b.m, raw = atob(code); w = h = mw; z = new Float32Array(w * h); x0 = b.m[3]; y0 = b.m[4];
-    for (let j = 0, i = 0; j < h; j++) for (let c = 0, v = 0; c < w; c++, i++) { v = (c ? v : j ? Math.round(z[i - w] / pas) : 0) + raw.charCodeAt(i) & 255; z[i] = v * pas; }
+    const [mw, pas, code, , , g] = b.m; x0 = b.m[3]; y0 = b.m[4];
+    if (g) {                                // voir outils/relief.mjs : écart avec les mailles voisines, un caractère chacun
+      const A = ' !#$%&()*+,-./0123456789:;=?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~', v = new Int32Array(mw * mw);
+      for (let j = 0, k = 0, t = 0; j < mw; j++) for (let i = 0; i < mw; i++, k++) {
+        const a = i ? v[k - 1] : j ? v[k - mw] : 0, c = j ? v[k - mw] : a, d = i && j ? v[k - mw - 1] : c, u = code[t] === '~' ? code.charCodeAt(++t) - 256 : A.indexOf(code[t]); t++;
+        v[k] = (d >= Math.max(a, c) ? Math.min(a, c) : d <= Math.min(a, c) ? Math.max(a, c) : a + c - d) + (u & 1 ? -(u + 1) / 2 : u / 2);
+      }
+      w = h = mw * g; z = new Float32Array(w * h);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {       // mailles de 1 m ramenées à 50 cm
+        const X = Math.max(0, Math.min(mw - 1, (i + .5) / g - .5)), Y = Math.max(0, Math.min(mw - 1, (j + .5) / g - .5)), p = Math.min(mw - 1, X | 0), q = Math.min(mw - 1, Y | 0), p1 = Math.min(mw - 1, p + 1), q1 = Math.min(mw - 1, q + 1), e = X - p, f = Y - q;
+        z[j * w + i] = ((v[q * mw + p] * (1 - e) + v[q * mw + p1] * e) * (1 - f) + (v[q1 * mw + p] * (1 - e) + v[q1 * mw + p1] * e) * f) * pas;
+      }
+    } else { const raw = atob(code); w = h = mw; z = new Float32Array(w * h);
+    for (let j = 0, i = 0; j < h; j++) for (let c = 0, v = 0; c < w; c++, i++) { v = (c ? v : j ? Math.round(z[i - w] / pas) : 0) + raw.charCodeAt(i) & 255; z[i] = v * pas; } }
   } else {
     const r = await relief(b.scan); if (!r) return null;
     const [, X, Y] = split(b.scan), n = 2000, half = Math.min(36, Math.max(20, Math.ceil(b.L + 12)));

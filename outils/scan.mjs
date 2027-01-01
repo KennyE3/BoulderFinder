@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import * as GeoTIFF from 'geotiff';
+import { coder } from './relief.mjs';
 const [part, parts] = process.argv.slice(2).map(Number), N = 2000;
 const FIN = Date.now() + (+process.env.MINUTES || 320) * 6e4;    // s'arrête proprement avant la limite de GitHub
 const require = createRequire(import.meta.url);
@@ -17,10 +18,8 @@ function carre(s, b, X0, Y0) {
   const half = Math.min(32, Math.max(18, Math.ceil(b.L + 11))), w = half * 2;
   const cx = Math.max(half, Math.min(N - half, Math.round((b.e - X0) * 2))), cy = Math.max(half, Math.min(N - half, Math.round((Y0 + 1000 - b.n) * 2)));
   const at = (i, j) => s[(cy - half + j) * N + cx - half + i];
-  let lo = 1e9, hi = -1e9; for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const v = at(i, j); if (v < lo) lo = v; if (v > hi) hi = v; }
-  const pas = +Math.max(.1, Math.ceil((hi - lo) / 254 * 100) / 100).toFixed(2), q = new Uint8Array(w * w), o = new Uint8Array(w * w);
-  for (let j = 0, k = 0; j < w; j++) for (let i = 0; i < w; i++, k++) { q[k] = Math.round((at(i, j) - lo) / pas); o[k] = q[k] - (i ? q[k - 1] : j ? q[k - w] : 0); }
-  return [w, pas, Buffer.from(o).toString('base64'), X0 + (cx - half) / 2, Y0 + 1000 - (cy - half) / 2];
+  const z = new Float32Array(w * w); for (let j = 0, k = 0; j < w; j++) for (let i = 0; i < w; i++, k++) z[k] = at(i, j);
+  return coder(z, w, X0 + (cx - half) / 2, Y0 + 1000 - (cy - half) / 2, b.c);
 }
 // Relief des dalles voisines, gardé en mémoire d'une dalle à l'autre
 const reliefs = new Map();

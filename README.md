@@ -50,7 +50,7 @@ Les zones sont définies dans `outils/dalles.mjs`. Les dalles presque plates (mo
 | `site/data/` | Les résultats, un fichier par km² |
 | `donnees/suivi.json` | Le suivi, créé par la carte |
 | `outils/worker.js` | La détection |
-| `outils/dalles.mjs`, `scan.mjs`, `index.mjs` | Choix des dalles, calcul, rangement |
+| `outils/dalles.mjs`, `scan.mjs`, `relief.mjs`, `index.mjs` | Choix des dalles, calcul, vues 3D, rangement |
 
 ## Avant d'aller sur place
 
