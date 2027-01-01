@@ -53,31 +53,70 @@ label.r{display:block;margin-top:10px}
 label.r span{display:flex;justify-content:space-between}
 input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);margin:0 8px 0 0;vertical-align:-3px}
-.chk{display:block;padding:6px 0}
+.chk{display:flex;padding:6px 0;line-height:1.3}.chk input{flex:none}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:6px 0}
 .seg label{flex:1;text-align:center}
-.seg input{position:absolute;opacity:0}
+.seg input,.fonds input{position:absolute;opacity:0}
 .seg span{display:block;padding:9px 2px}
 .seg :checked+span{background:var(--ink);color:#fff}
 .seg :focus-visible+span{outline:3px solid #2f7fd6;outline-offset:-3px}
+#couches{top:168px;right:10px;width:46px;height:46px;padding:0;display:grid;place-items:center;border-color:transparent}
+#choixfond{top:168px;right:64px;width:min(290px,calc(100% - 80px));padding:12px 14px;z-index:4}
+.fonds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.fonds label{text-align:center;font-size:14px;cursor:pointer}
+.fonds i{display:block;height:54px;border-radius:8px;border:1px solid var(--line);margin-bottom:3px}
+.fonds :checked+span{font-weight:700}
+.fonds :checked+span i{outline:3px solid var(--acc);outline-offset:1px}
+.fonds :focus-visible+span i{outline:3px solid #2f7fd6;outline-offset:1px}
+.f1{background:linear-gradient(115deg,#f4f4ea 34%,#1d2226 34% 35.5%,#fff 35.5% 40%,#1d2226 40% 41.5%,#c9dfb0 41.5% 74%,#8cc6e8 74% 84%,#c9dfb0 84%)}
+.f2{background:radial-gradient(circle at 25% 35%,#2f4a2a 22%,transparent 23%),radial-gradient(circle at 70% 62%,#38552f 26%,transparent 27%),#7d8b5a}
+.f3{background:linear-gradient(135deg,#e9ecee 22%,#9aa3a8 48%,#f4f6f7 54%,#7f898f 82%)}
+div.r{margin-top:10px}
+div.r>span{display:flex;justify-content:space-between}
+.ligne,.ligne.r{display:flex;align-items:center;gap:10px;justify-content:space-between}
+select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font:inherit;font-size:16px;color:inherit;max-width:100%}
+.duo{position:relative;height:30px}
+.duo::before{content:"";position:absolute;left:0;right:0;top:12px;height:6px;border-radius:3px;background:linear-gradient(90deg,#dfe3e6 var(--a),var(--acc) var(--a) var(--b),#dfe3e6 var(--b))}
+.duo input{position:absolute;inset:0;width:100%;height:30px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+.duo input::-webkit-slider-runnable-track{height:30px;background:none}
+.duo input::-moz-range-track{background:none}
+.duo input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:22px;height:22px;margin-top:4px;border-radius:50%;background:var(--acc);border:2px solid #fff;box-shadow:0 0 3px #0008;cursor:pointer}
+.duo input::-moz-range-thumb{pointer-events:auto;width:18px;height:18px;border-radius:50%;background:var(--acc);border:2px solid #fff;box-shadow:0 0 3px #0008;cursor:pointer}
+#choix #annul{flex:none}
+#caches{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:46px;margin-top:6px;text-align:left;background:var(--soft)}
+#lcaches{color:var(--acc)}
+#voirliste{min-height:40px;padding:0 12px;flex:none}
+#panel.replie #voirliste{display:none}
+#panel:not(.replie) #menu[hidden]+#liste{display:block}
+#lignes{list-style:none;margin:0;padding:0}
+#lignes button{display:grid;grid-template-columns:14px 62px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;padding:6px 2px;text-align:left}
+#lignes i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--ink)}
+#lignes .vide{background:#fff!important;border-width:2.5px}
+#bilan{margin:4px 0}
+#connexion{margin:8px 0}#connexion input{flex:1 1 150px;min-width:0;height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px}
+#connexion .row button{flex:none}.aidecle{border:0;margin:0;padding:0}.aidecle ol{margin:4px 0;padding-left:20px}.aidecle li{margin:3px 0}
+#nav{display:flex;align-items:center;gap:4px;margin:-8px -8px 0}
+#nav button{width:44px;min-height:44px;padding:0;border:0;display:grid;place-items:center}
+#nav #rang{min-width:64px;text-align:center}#nav #close{margin-left:auto;position:static;width:44px}
+#nav button:disabled{opacity:.3}
+.q{margin:12px 0 6px;font-weight:600}
 details{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
 summary{cursor:pointer;font-weight:600;padding:6px 0}
 .key{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}
 .key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1.5px solid #1d2226}
-#sheet{right:10px;bottom:26px;width:360px;max-height:calc(100% - 90px);overflow:auto;padding:14px}
-#sheet h2{margin:0 40px 2px 0;font-size:22px;line-height:1.2}
+#sheet{right:66px;bottom:26px;width:360px;max-height:calc(100% - 46px);overflow:auto;padding:14px}
+#sheet h2{margin:0 0 2px;font-size:22px;line-height:1.2}
 #sheet dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:10px 0}
 #sheet dt{color:var(--mute)}#sheet dd{margin:0;text-align:right}
-#close{position:absolute;right:8px;top:8px;border:0;width:42px;font-size:20px;padding:0}
 #sheet textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:60px;resize:vertical;font-size:16px}
-#sheet svg{width:100%;height:96px;display:block;background:var(--soft);border-radius:8px}
-#sheet a{color:var(--acc)}
-#jt{margin:12px 0 6px;font-weight:600}
+#prof svg{width:100%;height:96px;display:block;background:var(--soft);border-radius:8px}
+#sheet a,#panel a{color:var(--acc)}
 .choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.choix button{padding:0 4px;min-height:46px}
-.choix [data-v=bloc]{background:#1c6b3a;border-color:#1c6b3a;color:#fff;font-weight:600}
-.choix [aria-pressed=true]{outline:3px solid #2f7fd6;outline-offset:1px}
-#sheet:not(.tri) .tri1,#sheet:not(.tri) #passer,#sheet.tri dl,#sheet.tri #close,#sheet.tri textarea,#sheet.tri #links,#sheet.tri #star{display:none}
+.choix button{padding:0 4px;min-height:48px;line-height:1.15}
+#pourquoi .choix{grid-template-columns:repeat(2,minmax(0,1fr))}.choix .large{grid-column:1/-1}
+.choix [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+#note{margin-top:10px}
+#parct{margin:4px 0}
 #v3d{position:relative}
 #cv{width:100%;height:230px;display:block;background:#dfe7ea;border-radius:8px;touch-action:none;cursor:grab}
 #grand{position:absolute;right:6px;top:6px;padding:0 12px;font-size:14px;min-height:40px}
@@ -94,7 +133,6 @@ summary{cursor:pointer;font-weight:600;padding:6px 0}
 @media(max-width:760px){
  #panel{left:0;right:0;bottom:0;width:auto;border-radius:14px 14px 0 0;max-height:56%;padding-bottom:16px}
  #sheet{left:0;right:0;bottom:0;width:auto;border-radius:14px 14px 0 0;max-height:62%;z-index:3}
- #sheet.tri{max-height:76%;padding-top:10px}#sheet.tri #cv{height:190px}#sheet.tri #aide,#sheet.tri #sub{display:none}#sheet.tri h2{font-size:18px}#sheet.tri #jt{margin:8px 0 6px}
  .ol-attribution{bottom:calc(var(--bas,0px) + 4px)!important;right:4px}
  .ol-scale-line{bottom:calc(var(--bas,0px) + 28px)}
 }
@@ -115,59 +153,77 @@ if (window.bloque || !window.ol || !window.proj4) alerte();
 <div id="find" class="card"><input id="q" type="search" placeholder="Lieu, sommet ou coordonnées" aria-label="Rechercher un lieu ou des coordonnées" autocomplete="off"><div id="hits"></div></div>
 <button id="gps" class="card" aria-label="Aller à ma position"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></button>
 
-<section id="panel" class="card" aria-label="Réglages">
-  <div id="tete"><div id="info" role="status">Chargement…</div><button id="plier" aria-controls="panel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button></div>
+<button id="couches" class="card" aria-label="Fond de carte" aria-expanded="false" aria-controls="choixfond"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5ZM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5"/></svg></button>
+<div id="choixfond" class="card" hidden>
+  <div class="fonds" role="radiogroup" aria-label="Fond de carte">
+    <label><input type="radio" name="fond" value="carte"><span><i class="f1"></i>Carte</span></label>
+    <label><input type="radio" name="fond" value="photo"><span><i class="f2"></i>Photo</span></label>
+    <label><input type="radio" name="fond" value="relief"><span><i class="f3"></i>Relief</span></label>
+  </div>
+  <label class="chk"><input type="checkbox" id="faune">Zones de tranquillité pour la faune</label>
+  <label class="chk"><input type="checkbox" id="nu"><span>Relief sans les arbres<span class="small" style="display:block">Seulement là où tu as scanné toi-même</span></span></label>
+</div>
+
+<section id="panel" class="card" aria-label="Menu">
+  <div id="tete"><div id="info" role="status">Chargement…</div><button id="voirliste" hidden>Liste</button><button id="plier" aria-controls="panel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button></div>
   <progress id="bar" max="1" value="0" hidden></progress>
-  <div class="row"><button id="scan" class="main">Scanner ici</button><button id="all" hidden></button><button id="stop" hidden>Arrêter</button></div>
+  <div id="menu">
+  <div class="row" id="ra"><button id="scan" class="main">Scanner une zone</button><button id="stop" hidden>Arrêter</button></div>
+  <div id="choix" hidden><p class="small" id="choixt"></p><div class="row"><button id="go" class="main">Scanner</button><button id="annul">Annuler</button></div></div>
   <details id="set" open>
-    <summary>Filtres et affichage</summary>
-    <label class="r"><span>Hauteur minimale <b id="vmin"></b></span><input type="range" id="hmin" min="1.5" max="10" step="0.5"></label>
-    <label class="r"><span>Hauteur maximale <b id="vmax"></b></span><input type="range" id="hmax" min="3" max="20" step="0.5"></label>
+    <summary>Filtres</summary>
+    <div class="r"><span>Hauteur <b id="vh"></b></span><div class="duo" id="duo"><input type="range" id="hmin" min="1.5" max="20" step="0.5" aria-label="Hauteur minimale"><input type="range" id="hmax" min="1.5" max="20" step="0.5" aria-label="Hauteur maximale"></div></div>
     <label class="r"><span>Certitude minimale <b id="vsur"></b></span><input type="range" id="sur" min="0" max="95" step="5"></label>
+    <button id="caches" hidden><span id="ncaches"></span><b id="lcaches"></b></button>
     <label class="chk"><input type="checkbox" id="acc">Masquer les blocs difficiles d'accès</label>
     <p class="small aide" id="acces" hidden>Plus de 30 min de marche depuis une route, ou pente de plus de 40°.<span id="sansacc" hidden> Pas encore calculé partout.</span></p>
     <label class="chk"><input type="checkbox" id="ad">Chercher aussi les blocs collés à la pente</label>
     <p class="small aide" id="aidead" hidden>Affichés en triangle. Moins sûrs que les autres.</p>
+    <label class="r ligne"><span>Afficher</span><select id="fsuivi"><option value="">Tous les blocs</option><option value="voir">Mes blocs à voir</option><option value="ok">Mes blocs à grimper</option><option value="non">Ceux sans intérêt</option></select></label>
     <div class="key"><span><i style="background:#ffd23f"></i>moins de 4 m</span><span><i style="background:#ff7a1a"></i>4 à 6 m</span><span><i style="background:#d1104f"></i>6 m et plus</span></div>
-    <div class="seg" role="radiogroup" aria-label="Fond de carte">
-      <label><input type="radio" name="fond" value="carte"><span>Carte</span></label>
-      <label><input type="radio" name="fond" value="photo"><span>Photo</span></label>
-      <label><input type="radio" name="fond" value="relief"><span>Relief</span></label>
+  </details>
+  <details id="dsuivi">
+    <summary>Mon suivi</summary>
+    <p id="bilan"></p>
+    <p id="etat" class="small" role="status"></p>
+    <div id="connexion" hidden>
+      <label for="cle">Clé d'accès GitHub, pour enregistrer depuis cet appareil</label>
+      <div class="row"><input id="cle" type="password" autocomplete="off" placeholder="github_pat_…"><button id="cleok">Connecter</button></div>
+      <details class="aidecle"><summary>Comment créer la clé</summary><ol>
+        <li>Ouvre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">la page des clés sur GitHub</a>.</li>
+        <li>Donne un nom et choisis une durée.</li>
+        <li>Sous <b>Repository access</b>, prends <b>Only select repositories</b> et choisis seulement ce dépôt.</li>
+        <li>Sous <b>Permissions</b>, ajoute <b>Contents</b> avec <b>Read and write</b>.</li>
+        <li>Crée la clé, copie-la et colle-la ici.</li></ol></details>
     </div>
-    <label class="chk"><input type="checkbox" id="nu">Relief sans les arbres (zones scannées)</label>
-    <label class="chk"><input type="checkbox" id="apercu">Aperçu rapide avant scan (Suisse, incomplet)</label>
-    <label class="chk"><input type="checkbox" id="faune">Zones de tranquillité pour la faune (Suisse)</label>
-    <label class="chk"><input type="checkbox" id="fav">Seulement mes favoris</label>
-  </details>
-  <details>
-    <summary>Corriger les erreurs</summary>
-    <p class="small">Dis pour chaque point si c'est un bloc ou non, puis exporte tes corrections pour améliorer la détection.</p>
-    <div class="row"><button id="trier">Trier les blocs à l'écran</button></div>
     <div class="row"><button id="manque">Signaler un bloc manquant</button></div>
-    <label class="small">Taille du bloc manquant <select id="taille"><option value="">Je ne sais pas</option><option value="petit">Petit, moins de 3 m</option><option value="moyen">Moyen, 3 à 5 m</option><option value="gros">Gros, plus de 5 m</option></select></label>
-    <div class="row"><button id="corr">Exporter mes corrections</button></div>
-    <div id="bilan" class="small"></div>
+    <div class="row"><button id="corr">Télécharger une copie</button><button id="cleoff" hidden>Oublier la clé</button></div>
   </details>
+  </div>
+  <div id="liste" hidden><div class="row"><label class="ligne" style="flex:1"><span style="white-space:nowrap">Trier par</span><select id="tril"><option value="h">Hauteur</option><option value="m">Temps de marche</option><option value="c">Certitude</option></select></label></div><ul id="lignes"></ul></div>
 </section>
 
 <section id="sheet" class="card" aria-label="Bloc sélectionné" hidden>
-  <button id="close" aria-label="Fermer">×</button>
+  <div id="nav"><button id="prec" aria-label="Bloc précédent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><span id="rang" class="small"></span><button id="suiv" aria-label="Bloc suivant"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button id="close" aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <h2 id="ttl"></h2><div id="sub" class="small"></div>
   <dl id="facts"></dl>
+  <div id="v3d"><canvas id="cv" tabindex="0" role="img" aria-label="Vue 3D du bloc. Glisse ou utilise les flèches pour tourner."></canvas><button id="grand">Agrandir</button><p class="small" id="aide"></p></div>
+  <div id="prof" hidden></div>
+  <div id="photo" hidden></div>
   <div id="vues" class="seg" role="radiogroup" aria-label="Vue du bloc">
     <label><input type="radio" name="vue" value="v3d" checked><span>3D</span></label>
     <label><input type="radio" name="vue" value="coupe"><span>Coupe</span></label>
     <label><input type="radio" name="vue" value="photo"><span>Photo</span></label>
   </div>
-  <div id="v3d"><canvas id="cv" tabindex="0" role="img" aria-label="Vue 3D du bloc. Glisse ou utilise les flèches pour tourner."></canvas><button id="grand">Agrandir</button><p class="small" id="aide"></p></div>
-  <div id="prof" hidden></div>
-  <div id="photo" hidden></div>
-  <div id="juge"><p id="jt"></p><div class="choix">
-    <button data-v="bloc">Bloc</button><button data-v="arbre">Arbre</button><button data-v="construction">Construction</button><button data-v="falaise">Falaise</button><button data-v="talus">Talus ou sol</button><button data-v="" id="passer">Passer</button>
-  </div><div class="row tri1"><button id="retour">Revenir au précédent</button><button id="fintri">Terminer</button></div></div>
-  <div class="row"><button id="star"></button></div>
+  <div id="avis"><p class="q">Ton avis</p><div class="choix">
+    <button data-s="voir">À voir</button><button data-s="ok">Vu, à grimper</button><button data-s="non">Sans intérêt</button></div>
+    <div id="pourquoi" hidden><p class="q">Pourquoi ?</p><div class="choix">
+      <button data-w="arbre">Arbre</button><button data-w="talus">Talus ou sol</button><button data-w="falaise">Falaise</button><button data-w="construction">Construction</button><button data-w="bof" class="large">Vrai bloc, pas intéressant</button></div></div></div>
   <textarea id="note" placeholder="Note : rocher, réception, accès…" aria-label="Note"></textarea>
+  <dl id="facts2"></dl>
+  <div id="parcelle"><button id="parc">Voir la parcelle</button><p id="parct" hidden></p></div>
   <p id="links"></p>
+  <div class="row"><button id="copie">Copier le GPS</button><button id="part">Partager</button></div>
 </section>
 
 <script type="text/plain" id="worker">// ===== Moteur de détection (tourne hors de l'interface) =====
@@ -448,7 +504,7 @@ function lireTuile(b, tx, ty, on) {         // lecteur minimal du format « Mapb
       else if (k === 4) { let x = null; msg(e2, (q, e3, v3) => { x = q === 1 ? T.decode(b.subarray(p, e3)) : v3; }); V.push(x); }
       else if (k === 2) { const f = { t: [], g: [] }; msg(e2, (q, e3) => { if (q === 2 || q === 4) { const o = q === 2 ? f.t : f.g; while (p < e3) o.push(vi()); } }); F.push(f); }
     });
-    if (!/^(building|transportation|landcover_pt|poi|water|waterway)$/.test(nom)) return;
+    if (!/^(building|transportation|landcover|landcover_pt|landuse|poi|water|waterway)$/.test(nom)) return;
     for (const f of F) {
       const g = {}; for (let i = 0; i < f.t.length; i += 2) g[K[f.t[i]]] = V[f.t[i + 1]];
       const R = []; let x = 0, y = 0, ring;
@@ -759,10 +815,23 @@ function trustAlti(f, L, W, area, h) {
 }
 async function gz(buf) { return new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); }
 
+// Nature du terrain autour d'un point : forêt, champ, maisons
+async function nature(e, n) {
+  const P = [e, n], bat = []; let t = 'Terrain ouvert', rang = 0;
+  const dans = R => { let k = false; for (const r of R) for (let i = 1; i < r.length; i++) { const [ax, ay] = r[i - 1], [bx, by] = r[i]; if ((ay > n) !== (by > n) && e < (bx - ax) * (n - ay) / (by - ay) + ax) k = !k; } return k; };
+  await lireCarte(e - 45, n - 45, e + 45, n + 45, (nom, g, R) => {
+    if (nom === 'building') { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const r of R) for (const [x, y] of r) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); } return bat.push({ R, B: [a, b, c, d] }); }
+    const q = nom === 'landcover' && g.class === 'wood' ? [/forest/.test(g.subclass) ? 'Forêt' : 'Buissons ou bosquet', /forest/.test(g.subclass) ? 3 : 2] : nom === 'landcover' && g.class === 'farmland' ? ['Verger ou culture', 2] : nom === 'landuse' && g.class === 'residential' ? ['Zone habitée', 1] : null;
+    if (q && q[1] > rang && dans(R)) [t, rang] = q;
+  });
+  const d = distance(P, bat, true);
+  return t + (d < 30 ? `, à ${Math.round(d)} m d'une maison` : '');
+}
 self.onmessage = async ev => {
   const j = ev.data;
   const lireAcces = () => j.voisins ? acces(j.X0, j.Y0, (a, b) => { const u = j.voisins[a + ',' + b]; return u && relief10(u); }).catch(() => null) : null;
   try {
+    if (j.kind === 'sol') return send('done', { texte: await nature(j.e, j.n) });
     if (j.kind === 'maj') return send('done', { blobs: niveau(j.blobs, j.v, j.X0 > 2e6 ? await contexte(j.X0, j.Y0) : null, await lireAcces(), j.alti ? await readAlti(j.alti) : null, j.X0, j.Y0) });
     const g = makeGrid(j.X0, j.Y0);
     let t = 0;
@@ -865,8 +934,15 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('blocs.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('blocs.' + k, JSON.stringify(v)); } catch {} }
 };
-const marks = store.get('marks', {});       // favoris, notes, rejets
-const cfg = { hmin: 2.5, hmax: 12, sur: 40, fond: 'carte', nu: false, apercu: true, faune: false, acc: false, ad: false, bas: false, ...store.get('cfg', {}) };
+// Suivi : par bloc, s = « voir », « ok » ou « non », w = raison, note, t = date, x = effacé, b = mesures (pour améliorer la détection)
+const marks = store.get('marks', {});
+for (const m of Object.values(marks)) if (!m.t) {      // ancien format : favoris et corrections
+  if (m.v && m.v !== 'bloc') { m.s = 'non'; m.w = m.v; } else if (m.v || m.fav) m.s = 'voir'; else if (m.no) m.s = 'non';
+  delete m.v; delete m.fav; delete m.no; m.t = 1;
+}
+const avisDe = b => { const m = marks[b.id]; return m && !m.x && m.s || ''; };
+const SEUIL = 13.5;                         // en dessous, la carte montre des secteurs au lieu des blocs
+const cfg = { hmin: 2.5, hmax: 12, sur: 40, fond: 'carte', nu: false, faune: false, acc: false, ad: false, bas: false, suivi: '', tri: 'h', ...store.get('cfg', {}) };
 const dbp = new Promise(ok => {
   try {
     const r = indexedDB.open('blocs', 1);
@@ -896,28 +972,34 @@ const nuLayer = new ol.layer.Group({ layers: [] });
 const gridSrc = new ol.source.Vector(), blobSrc = new ol.source.Vector(), me = new ol.Feature();
 const st = (o) => new ol.style.Style(o), fill = c => new ol.style.Fill({ color: c }), line = (c, w, d) => new ol.style.Stroke({ color: c, width: w, lineDash: d });
 const gridLayer = new ol.layer.Vector({ source: gridSrc, style: f => {
-  const s = f.get('state'), n = f.get('n');
-  if (n) return st({ fill: fill(`rgba(209,16,79,${Math.min(.75, .08 + n / 150).toFixed(2)})`) });
-  return st({ stroke: line(s === 'run' ? '#a3123f' : s === 'ok' ? '#1d2226' : '#1d222699', s === 'none' ? 1.5 : 2, s === 'none' ? [6, 6] : undefined), fill: s === 'run' ? fill('#a3123f22') : undefined });
+  const s = f.get('state');
+  if (s === 'pris') return st({ zIndex: 3, stroke: line('#a3123f', 4), fill: fill('#a3123f40') });
+  return st({ stroke: line(s === 'run' ? '#a3123f' : s === 'ok' ? '#1d2226' : '#1d222699', s === 'none' ? 1.5 : 2, s === 'none' ? [6, 6] : undefined), fill: s === 'run' ? fill('#a3123f22') : s === 'ok' && choix ? fill('#1d222618') : undefined });
 } });
+// Secteurs : un cercle par groupe de blocs, quand la carte est dézoomée
+const secSrc = new ol.source.Vector(), suiviSrc = new ol.source.Vector();
+const secLayer = new ol.layer.Vector({ source: secSrc, style: f => { const n = f.get('n'); return st({ zIndex: n, image: new ol.style.Circle({ radius: Math.min(30, 11 + Math.sqrt(n) * 1.5), fill: fill('#a3123fdd'), stroke: line('#fff', 2) }), text: new ol.style.Text({ text: String(n), font: '600 13px system-ui,sans-serif', fill: fill('#fff') }) }); } });
+const AVIS = { voir: 'À voir', ok: 'À grimper', non: 'Sans intérêt' };
+const signe = (s, r, c, ring) => s === 'voir' ? new ol.style.RegularShape({ points: 5, radius: r + 5, radius2: r - 1, fill: fill(c), stroke: ring }) : new ol.style.RegularShape({ points: 4, angle: Math.PI / 4, radius: r + 4, fill: fill(c), stroke: ring });
+const suiviLayer = new ol.layer.Vector({ source: suiviSrc, style: f => st({ zIndex: 999, image: signe(f.get('s'), 7, f.get('s') === 'ok' ? '#1c6b3a' : '#ffd23f', line('#1d2226', 1.5)) }) });
 const color = h => h >= 6 ? '#d1104f' : h >= 4 ? '#ff7a1a' : '#ffd23f';
 let sel = null;
 function blobStyle(f, res) {
-  const b = f.get('b'), m = marks[b.id] || {}, on = sel === b, out = [];
+  const b = f.get('b'), a = avisDe(b), vide = b.vide && !a, on = sel === b, out = [];
   const r = on ? 10 : res > 6 ? 4 : res < .35 ? 5 : 7;
-  if (res < 1.2) out.push(st({ geometry: f.get('poly'), stroke: line(on ? '#0b57d0' : '#1d2226', on ? 3 : 2), fill: fill(color(b.h) + '88') }));
+  if (res < 1.2) out.push(st({ geometry: f.get('poly'), stroke: line(on ? '#0b57d0' : '#1d2226', on ? 3 : 2), fill: fill(vide ? '#ffffff55' : color(b.h) + '88') }));
   const ring = line(on ? '#0b57d0' : '#1d2226', on ? 3 : 1.5);
-  const c = b.dem ? new ol.style.Circle({ radius: r - 1, fill: fill('#ffffffb0'), stroke: line(b.h >= 4 ? '#b34700' : '#6b5a00', 2) })
-    : m.fav ? new ol.style.RegularShape({ points: 5, radius: r + 5, radius2: r - 1, fill: fill(color(b.h)), stroke: ring })
+  const c = b.dem || vide ? new ol.style.Circle({ radius: r - 1, fill: fill('#ffffffb0'), stroke: line(b.h >= 4 ? '#b34700' : '#6b5a00', 2) })
+    : a === 'voir' || a === 'ok' ? signe(a, r, a === 'ok' ? '#1c6b3a' : color(b.h), ring)
     : b.ad ? new ol.style.RegularShape({ points: 3, radius: r + 3, fill: fill(color(b.h)), stroke: ring })
     : new ol.style.Circle({ radius: r, fill: fill(color(b.h)), stroke: ring });
-  out.push(st({ image: c, zIndex: on ? 9 : b.h, text: res < 1.2 ? new ol.style.Text({ text: (b.name ? b.name + '\n' : '') + b.h.toFixed(1).replace('.', ',') + ' m', offsetY: b.name ? -26 : -18, font: '600 13px system-ui,sans-serif', fill: fill('#1d2226'), stroke: line('#fff', 4) }) : undefined }));
+  out.push(st({ image: c, zIndex: on ? 9 : b.h, text: res < 1.2 && !(vide && !on) ? new ol.style.Text({ text: (b.name ? b.name + '\n' : '') + b.h.toFixed(1).replace('.', ',') + ' m', offsetY: b.name ? -26 : -18, font: '600 13px system-ui,sans-serif', fill: fill('#1d2226'), stroke: line('#fff', 4) }) : undefined }));
   return out;
 }
 const blobLayer = new ol.layer.Vector({ source: blobSrc, style: blobStyle, updateWhileInteracting: true });
 const view0 = store.get('view', null) || { c: conv([6.9421, 46.2527], LL, M), z: 16 };
 const map = new ol.Map({ target: 'map',
-  layers: [osm, ...Object.values(FONDS).flat(), nuLayer, faune, gridLayer, blobLayer,
+  layers: [osm, ...Object.values(FONDS).flat(), nuLayer, faune, gridLayer, secLayer, suiviLayer, blobLayer,
     new ol.layer.Vector({ source: new ol.source.Vector({ features: [me] }), style: st({ image: new ol.style.Circle({ radius: 8, fill: fill('#0b57d0'), stroke: line('#fff', 3) }) }) })],
   view: new ol.View({ center: view0.c, zoom: view0.z, maxZoom: 21, enableRotation: false }), controls: ol.control.defaults.defaults({ rotate: false }) });
 map.addControl(new ol.control.ScaleLine());
@@ -928,14 +1010,26 @@ map.addControl(new ol.control.ScaleLine());
 
 // ===== Blocs =====
 const scans = new Map(), previews = new Map(), publies = new Map();   // publies : dalles calculées à l'avance, chargées au besoin
-const passes = b => {
-  const m = marks[b.id] || {};
-  if (m.no) return false;
-  if ($('fav').checked) return !!m.fav;
-  if (b.ad && !cfg.ad && !m.fav) return false;
-  if (cfg.acc && b.r && !m.fav && (b.r[0] < 0 || b.r[0] > 30 || b.r[1] > 40)) return false;   // minutes de marche, pente en degrés
-  return m.fav || (b.h >= cfg.hmin && (b.h <= cfg.hmax || cfg.hmax >= 20) && b.c >= (b.dem ? Math.min(cfg.sur, 45) * .6 : cfg.sur));
-};
+// 2 : affiché, 1 : masqué par la certitude seulement, 0 : écarté
+function etat(b) {
+  const a = avisDe(b);
+  if (cfg.suivi) return a === cfg.suivi ? 2 : 0;
+  if (a) return a === 'non' ? 0 : 2;
+  if (b.ad && !cfg.ad || b.h < cfg.hmin || b.h > cfg.hmax && cfg.hmax < 20) return 0;
+  if (cfg.acc && b.r && (b.r[0] < 0 || b.r[0] > 30 || b.r[1] > 40)) return 0;   // minutes de marche, pente en degrés
+  if (b.dem) return b.c >= Math.min(cfg.sur, 45) * .6 ? 2 : 0;
+  return b.c >= cfg.sur ? 2 : 1;
+}
+const ou = id => id.split('_').slice(1).map(Number);
+const mesures = b => { const o = {}; for (const k of ['e', 'n', 'h', 'f', 'a', 'L', 'W', 'z', 'c', 'q', 'r', 'ad', 'alti', 'fin', 'name']) if (b[k] !== undefined) o[k] = b[k]; return o; };
+// Un nouveau calcul déplace parfois un bloc d'un mètre ou deux : il retrouve quand même son avis et sa note
+function relier(s) {
+  const L = Object.keys(marks).filter(i => marks[i].scan === s.key && !marks[i].x);
+  for (const b of s.blobs) {
+    const i = L.findIndex(i => i === b.id || Math.hypot(ou(i)[0] - b.e, ou(i)[1] - b.n) < 4); if (i < 0) continue;
+    const m = marks[L[i]]; b.id = L[i]; L.splice(i, 1); if (m.s && !m.b) m.b = mesures(b);
+  }
+}
 function prep(scan, dem) {
   const [p] = split(scan.key), e = PAYS[p].epsg;
   for (const b of scan.blobs) {
@@ -943,17 +1037,43 @@ function prep(scan, dem) {
     b.feat = new ol.Feature(new ol.geom.Point(conv([b.e, b.n], e, M)));
     b.feat.set('b', b); b.feat.set('poly', new ol.geom.Polygon([[...b.p, b.p[0]]]).transform(e, M));
   }
+  if (!dem) relier(scan);
   return scan;
 }
+let voirCaches = false, caches = [];
 function refresh() {
   $('sansacc').hidden = ![...scans.values()].some(s => s.blobs.some(b => !b.r));
-  const l = [];
-  for (const s of scans.values()) for (const b of s.blobs) if (passes(b)) l.push(b.feat);
-  if (cfg.apercu) for (const s of previews.values()) if (!scans.has(s.key)) for (const b of s.blobs) if (passes(b)) l.push(b.feat);
+  const l = []; caches = [];
+  for (const s of scans.values()) for (const b of s.blobs) {
+    const e = etat(b); b.vide = e === 1;
+    if (e === 1) caches.push(b.feat);
+    if (e === 2 || e === 1 && voirCaches || b === sel) l.push(b.feat);
+  }
+  for (const s of previews.values()) if (!scans.has(s.key) && !publies.has(s.key)) for (const b of s.blobs) if (etat(b)) l.push(b.feat);
   blobSrc.clear(true); blobSrc.addFeatures(l);
-  status();
+  secteurs(); status();
 }
-const plain = s => ({ ...s, blobs: s.blobs.map(({ feat, id, scan, dem, ...b }) => b) });
+// Regroupe les blocs par carrés d'environ 70 pixels à l'écran
+function secteurs() {
+  secSrc.clear(true); suiviSrc.clear(true); const loin = Z() < SEUIL; blobLayer.setVisible(!loin);
+  if (!loin || choix) return;
+  const res = map.getView().getResolution() * .7, pas = 250 * 2 ** Math.max(0, Math.ceil(Math.log2(res * 70 / 250))), T = new Map();
+  const add = (p, e, n, k) => { const q = p + Math.floor(e / pas) + '_' + Math.floor(n / pas), o = T.get(q) || { p, n: 0, x: 0, y: 0 }; o.n += k; o.x += e * k; o.y += n * k; T.set(q, o); };
+  for (const s of scans.values()) for (const b of s.blobs) if (etat(b) === 2) add(s.key.slice(0, 2), b.e, b.n, 1);
+  if (!cfg.suivi) for (const [k, d] of publies) if (d.n && !scans.has(k)) {
+    const [p, X, Y] = split(k);
+    if (d.z) for (let i = 0; i < 16; i++) { const n = parseInt(d.z[i], 36); if (n) add(p, X * 1000 + i % 4 * 250 + 125, Y * 1000 + (i >> 2) * 250 + 125, n); }
+    else add(p, X * 1000 + 500, Y * 1000 + 500, d.n);
+  }
+  for (const o of T.values()) { const f = new ol.Feature(new ol.geom.Point(conv([o.x / o.n, o.y / o.n], PAYS[o.p].epsg, M))); f.set('n', o.n); secSrc.addFeature(f); }
+  for (const [id, m] of Object.entries(marks)) if (!m.x && (m.s === 'voir' || m.s === 'ok') && (!cfg.suivi || m.s === cfg.suivi)) {
+    const f = new ol.Feature(new ol.geom.Point(conv(ou(id), PAYS[id.slice(0, 2)].epsg, M))); f.set('s', m.s); f.set('id', id); suiviSrc.addFeature(f);
+  }
+}
+const vueActuelle = () => map.getView().calculateExtent(map.getSize());
+const visibles = () => blobSrc.getFeaturesInExtent(vueActuelle()).map(f => f.get('b')).filter(b => !b.dem).sort((a, b) => cfg.tri === 'c' ? b.c - a.c : cfg.tri === 'm' ? marche(a) - marche(b) : b.h - a.h);
+const marche = b => !b.r ? 998 : b.r[0] < 0 ? 999 : b.r[0];
+const plain = s => ({ ...s, blobs: s.blobs.map(({ feat, id, scan, dem, vide, ...b }) => b) });
 
 // ===== Travail en arrière-plan =====
 const code = URL.createObjectURL(new Blob([$('worker').textContent], { type: 'text/javascript' }));
@@ -1017,56 +1137,79 @@ async function scanNext() {
 
 // ===== Interface =====
 const Z = () => map.getView().getZoom();
-let here = null, todo = [];
+let here = null, choix = null;
+const s_ = n => n > 1 ? 's' : '';
 function status() {
+  const e = vueActuelle(), loin = Z() < SEUIL, L = loin ? [] : blobSrc.getFeaturesInExtent(e).map(f => f.get('b')), d = L.filter(b => b.dem).length, l = L.filter(b => !b.dem && !(b.vide && !avisDe(b))).length;
+  const nc = loin || cfg.suivi ? 0 : caches.filter(f => ol.extent.containsCoordinate(e, f.getGeometry().getCoordinates())).length;
+  $('caches').hidden = !nc; $('ncaches').textContent = `${nc} bloc${s_(nc)} ${voirCaches ? 'en cercles vides, sous' : 'masqué' + s_(nc) + ' par'} ce réglage`; $('lcaches').textContent = voirCaches ? 'Masquer' : 'Voir';
+  $('voirliste').hidden = loin || !(l || nc && voirCaches) || !!choix;
+  if (!$('liste').hidden) lister();
   if (run) return;
-  const e = map.getView().calculateExtent(map.getSize()), n = blobSrc.getFeaturesInExtent(e);
-  const d = n.filter(f => f.get('b').dem).length, l = n.length - d;
   let t = note; note = '';
-  if (!t) t = Z() < 12.5 && publies.size ? 'Plus un carré est foncé, plus il contient de blocs. Zoome pour les voir.' : Z() < 12 ? 'Zoome sur un secteur pour chercher des blocs.' : [l && `${l} bloc${l > 1 ? 's' : ''} LiDAR à l'écran`, d && `${d} en aperçu`].filter(Boolean).join(', ') || (here && scans.has(here) ? 'Aucun bloc avec ces filtres.' : here ? 'Zone pas encore scannée.' : 'Pas de données LiDAR ici (Suisse et France seulement).');
+  if (choix) t = 'Choix des carrés';
+  if (!t && loin) { const n = secSrc.getFeaturesInExtent(e).reduce((a, f) => a + f.get('n'), 0); t = n ? `${n.toLocaleString('fr-CH')} bloc${s_(n)} dans ces secteurs. Touche un cercle pour zoomer.` : 'Zoome sur un secteur pour chercher des blocs.'; }
+  if (!t) t = [l && `${l} bloc${s_(l)} à l'écran`, d && `${d} en aperçu`].filter(Boolean).join(', ') || (cfg.suivi ? 'Aucun de ces blocs ici.' : here && (scans.has(here) || publies.has(here)) ? 'Aucun bloc avec ces filtres.' : here ? 'Zone pas encore scannée.' : 'Pas de données LiDAR ici (Suisse et France seulement).');
   $('info').textContent = t;
 }
 function ui() {
   $('bar').hidden = $('stop').hidden = !run;
   if (run) $('info').textContent = run.txt + (queue.length ? ` (${queue.length} en attente)` : '');
-  const b = $('scan'), wait = run && (run.key === here || queue.includes(here));
-  b.disabled = !here || Z() < 12 || !!wait;
-  b.textContent = wait ? 'Scan en cours' : here && scans.has(here) ? 'Rescanner ici' : 'Scanner ici (1 km²)';
-  $('all').hidden = todo.length < 2 || todo.length > 9; $('all').textContent = `L'écran (${todo.length} km²)`;
+  $('scan').textContent = run ? 'Ajouter une zone' : 'Scanner une zone';
+  $('ra').hidden = $('set').hidden = $('dsuivi').hidden = !!choix; $('choix').hidden = !choix;
+  if (!choix) return;
+  const n = choix.size, mo = [...choix.values()], su = mo.every(Boolean);
+  $('choixt').textContent = n ? 'Touche d\'autres carrés de 1 km pour les ajouter, ou un carré rouge pour le retirer.' : 'Touche sur la carte les carrés de 1 km à scanner.';
+  $('go').disabled = !n; $('go').textContent = n ? `Scanner ${n} carré${s_(n)}` + (su ? ` (${mo.reduce((a, b) => a + b, 0) < 1e9 ? Math.round(mo.reduce((a, b) => a + b, 0) / 1e6) + ' Mo' : (mo.reduce((a, b) => a + b, 0) / 1e9).toFixed(1).replace('.', ',') + ' Go'})` : '') : 'Scanner';
 }
+const paysIci = () => here ? here.slice(0, 2) : inCH(conv(map.getView().getCenter(), M, LL)) ? 'CH' : 'FR';
 function grid() {
   gridSrc.clear(true);
-  if (Z() < 12.5) for (const [k, d] of publies) if (d.n) { const f = new ol.Feature(square(k)); f.set('n', d.n); gridSrc.addFeature(f); }
   if (Z() < 11.5) return;
   const add = (k, state) => { const f = new ol.Feature(square(k)); f.set('state', state); gridSrc.addFeature(f); };
-  for (const k of scans.keys()) add(k, 'ok');
-  if (here && !scans.has(here)) add(here, 'none');
+  if (choix) {                              // choix des carrés : toute la grille à l'écran
+    const p = paysIci(), e = ol.proj.transformExtent(vueActuelle(), M, PAYS[p].epsg); let n = 0;
+    for (let X = Math.floor(e[0] / 1000); X * 1000 < e[2]; X++) for (let Y = Math.floor(e[1] / 1000); Y * 1000 < e[3] && n < 400; Y++, n++) { const k = `${p}_${X}_${Y}`; if (!choix.has(k)) add(k, scans.has(k) || publies.has(k) ? 'ok' : 'none'); }
+    for (const k of choix.keys()) add(k, 'pris');
+  } else if (Z() >= SEUIL) {
+    for (const k of scans.keys()) add(k, 'ok');
+    if (here && !scans.has(here) && !publies.has(here)) add(here, 'none');
+  }
   for (const k of [...queue, ...(run ? [run.key] : [])]) add(k, 'run');
+}
+async function prendre(k) {                 // ajoute ou retire un carré, et demande le poids du fichier
+  if (choix.has(k)) { choix.delete(k); ui(); return grid(); }
+  if (choix.size >= 9) { $('choixt').textContent = '9 carrés au maximum à la fois.'; return; }
+  choix.set(k, 0); ui(); grid();
+  try {
+    const f = await source(k); if (!choix || !choix.has(k)) return;
+    if (!f) { choix.delete(k); ui(); grid(); $('choixt').textContent = 'Pas de données LiDAR pour ce carré.'; return; }
+    const r = await fetch(f.url, { headers: { Range: 'bytes=0-0' } }), n = +(r.headers.get('content-range') || '').split('/')[1]; r.body && r.body.cancel();
+    if (choix && choix.has(k) && n) { choix.set(k, n); ui(); }
+  } catch (e) { console.warn(e); }          // poids inconnu : le scan reste possible
 }
 let tick = 0;
 async function moved() {
   const id = ++tick, v = map.getView(), c = v.getCenter(), size = map.getSize();
   store.set('view', { c, z: Z() });
-  here = null; todo = [];
+  here = null;
   if (Z() >= 12) {
     try { here = await bestKey(c); } catch (e) { note = e.message + '.'; }
     if (id !== tick) return;
-    if (here && Z() >= 13.5) {
-      const p = here.split('_')[0], e = ol.proj.transformExtent(v.calculateExtent(size), M, PAYS[p].epsg), [cx, cy] = conv(c, M, PAYS[p].epsg), l = [];
-      for (let X = Math.floor(e[0] / 1000); X * 1000 < e[2]; X++) for (let Y = Math.floor(e[1] / 1000); Y * 1000 < e[3]; Y++) l.push([Math.hypot(X * 1000 + 500 - cx, Y * 1000 + 500 - cy), `${p}_${X}_${Y}`]);
-      const all = l.sort((a, b) => a[0] - b[0]).map(x => x[1]);
-      todo = all.filter(k => !scans.has(k) && !publies.has(k) && !queue.includes(k) && !(run && run.key === k));
-      if (cfg.apercu && p === 'CH' && Z() >= 15) preview(all.slice(0, 4), id);
+    if (here && Z() >= 15 && here.startsWith('CH')) {      // aperçu rapide là où rien n'a été scanné
+      const e = ol.proj.transformExtent(v.calculateExtent(size), M, 'EPSG:2056'), [cx, cy] = conv(c, M, 'EPSG:2056'), l = [];
+      for (let X = Math.floor(e[0] / 1000); X * 1000 < e[2]; X++) for (let Y = Math.floor(e[1] / 1000); Y * 1000 < e[3]; Y++) l.push([Math.hypot(X * 1000 + 500 - cx, Y * 1000 + 500 - cy), `CH_${X}_${Y}`]);
+      preview(l.sort((a, b) => a[0] - b[0]).map(x => x[1]).slice(0, 4), id);
     }
   }
-  status(); ui(); grid(); nu(); charger();
+  secteurs(); status(); ui(); grid(); nu(); await charger(); viser();
 }
 async function dalle(k) {
   const r = await fetch('data/' + k + '.json.gz', { cache: 'no-cache' }); if (!r.ok) throw Error(r.status);
   scans.set(k, prep(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json()));
 }
 async function charger() {                  // dalles publiées visibles à l'écran
-  if (!publies.size || Z() < 12.5) return;
+  if (!publies.size || Z() < SEUIL) return;
   const e = ol.proj.transformExtent(map.getView().calculateExtent(map.getSize()), M, 'EPSG:2056'), l = [];
   for (const [k, d] of publies) { const [p, X, Y] = split(k); if (p === 'CH' && !d.vu && X * 1000 < e[2] && X * 1000 + 1000 > e[0] && Y * 1000 < e[3] && Y * 1000 + 1000 > e[1]) l.push(k); }
   if (!l.length) return;
@@ -1131,38 +1274,81 @@ async function nu() {
 
 // --- Fiche d'un bloc ---
 const fmt = v => v.toFixed(1).replace('.', ',') + ' m';
-function row(dl, a, b) { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; dl.append(t, d); }
+function row(dl, a, b) { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; dl.append(t, d); return d; }
 function link(a, href, txt) { const l = document.createElement('a'); l.href = href; l.target = '_blank'; l.rel = 'noopener'; l.textContent = txt; a.append(l); }
-async function show(b) {
-  sel = b; blobLayer.changed(); $('sheet').hidden = !b;
-  if (!b) return;
-  if (innerWidth < 760) {                    // garde le bloc visible au-dessus de la fiche
-    const c = b.feat.getGeometry().getCoordinates(), px = map.getPixelFromCoordinate(c), v = map.getView();
-    if (px && px[1] > innerHeight * .33) v.animate({ center: [c[0], c[1] - innerHeight * (tri ? .36 : .3) * v.getResolution()], duration: 250 });
-  }
-  const m = marks[b.id] || {}, p = b.scan.split('_')[0], [lon, lat] = conv([b.e, b.n], PAYS[p].epsg, LL), ll = lat.toFixed(6) + ',' + lon.toFixed(6);
+let suite = [];                             // blocs parcourus par Précédent et Suivant
+async function show(b, nav) {
+  const avant = sel; sel = b; $('sheet').hidden = !b; if (avant !== b) { parcSrc.clear(); if (b) $('sheet').scrollTop = 0; }
+  refresh();
+  if (!b) { if (location.hash) history.replaceState(null, '', location.pathname + location.search); return; }
+  choixfond(false);
+  if (!nav) suite = visibles();
+  const c = b.feat.getGeometry().getCoordinates(), v = map.getView(), mob = innerWidth < 760;
+  if (nav) v.animate({ center: [c[0], c[1] - (mob ? innerHeight * .3 * Math.min(v.getResolution(), 2) : 0)], zoom: Math.max(v.getZoom(), 16.5), duration: 250 });
+  else if (mob) { const px = map.getPixelFromCoordinate(c); if (px && px[1] > innerHeight * .33) v.animate({ center: [c[0], c[1] - innerHeight * .3 * v.getResolution()], duration: 250 }); }
+  const i = suite.indexOf(b); $('prec').disabled = i < 1; $('suiv').disabled = i < 0 || i > suite.length - 2; $('rang').textContent = i < 0 || suite.length < 2 ? '' : `${i + 1} sur ${suite.length}`;
+  const p = b.scan.split('_')[0], [lon, lat] = conv([b.e, b.n], PAYS[p].epsg, LL), ll = lat.toFixed(6) + ',' + lon.toFixed(6);
   $('ttl').textContent = (b.name || 'Bloc') + ', ' + fmt(b.h);
   $('sub').textContent = b.dem ? 'Aperçu : hauteur peu fiable, à confirmer par un scan LiDAR.' : `Certitude ${b.c} %, ` + (b.ad ? 'collé à la pente' : b.alti ? 'vu seulement par swissALTI3D' : `vol LiDAR ${scans.get(b.scan)?.year || ''}`);
-  const dl = $('facts'); dl.textContent = '';
+  const dl = $('facts'), d2 = $('facts2'); dl.textContent = d2.textContent = '';
   row(dl, 'Paroi la plus raide', 'environ ' + fmt(b.f));
   row(dl, 'Dimensions au sol', fmt(b.L).replace(' m', '') + ' × ' + fmt(b.W));
-  if (b.r) { row(dl, 'Marche depuis une route', b.r[0] < 0 ? 'plus de 2 h, ou pas de passage' : `environ ${b.r[0]} min` + (Math.abs(b.r[2]) >= 20 ? `, ${b.r[2] > 0 ? '+' : '−'}${Math.abs(b.r[2])} m` : '')); if (b.r[1] >= 0) row(dl, 'Pente du terrain', b.r[1] + '°'); }
-  row(dl, 'Altitude du sommet', b.z + ' m');
-  row(dl, p === 'CH' ? 'Coordonnées suisses' : 'Lambert 93', Math.round(b.e) + ' / ' + Math.round(b.n));
-  row(dl, 'GPS', lat.toFixed(5) + ', ' + lon.toFixed(5));
-  $('star').textContent = m.fav ? '★ Favori' : '☆ Favori'; $('star').setAttribute('aria-pressed', !!m.fav);
-  for (const k of document.querySelectorAll('.choix button')) k.setAttribute('aria-pressed', !!m.v && k.dataset.v === m.v);
-  $('juge').hidden = !!b.dem; $('jt').textContent = tri ? `${tri.i + 1} sur ${tri.l.length} : qu'est-ce que c'est ?` : "Qu'est-ce que c'est ?";
-  $('note').value = m.note || '';
+  if (b.r) { row(d2, 'Marche depuis une route', b.r[0] < 0 ? 'plus de 2 h, ou pas de passage' : `environ ${b.r[0]} min` + (Math.abs(b.r[2]) >= 20 ? `, ${b.r[2] > 0 ? '+' : '−'}${Math.abs(b.r[2])} m` : '')); if (b.r[1] >= 0) row(d2, 'Pente du terrain', b.r[1] + '°'); }
+  row(d2, 'Altitude du sommet', b.z + ' m');
+  if (p === 'CH') { const dd = row(d2, 'Terrain', b.sol || '…'); if (!b.sol) { const j = job(); j.post({ kind: 'sol', e: b.e, n: b.n }); j.p.then(r => { b.sol = r.texte; }, () => { b.sol = 'inconnu'; }).then(() => { dd.textContent = b.sol; }); } }
+  $('avis').hidden = !!b.dem; boutons(b); $('note').value = (marks[b.id] || {}).note || '';
+  $('parcelle').hidden = p !== 'CH'; if (avant !== b) { $('parc').hidden = false; $('parct').hidden = true; }
   const a = $('links'); a.textContent = '';
   link(a, `https://www.google.com/maps/dir/?api=1&destination=${ll}`, 'Itinéraire'); a.append(' · ');
   if (p === 'CH') link(a, `https://map.geo.admin.ch/#/map?lang=fr&center=${b.e.toFixed(0)},${b.n.toFixed(0)}&z=12&crosshair=marker`, 'Carte swisstopo');
   else link(a, `https://www.geoportail.gouv.fr/carte?c=${lon.toFixed(6)},${lat.toFixed(6)}&z=19`, 'Géoportail');
+  if (avant === b && d3 && d3.b === b) return;
   $('prof').textContent = ''; $('photo').textContent = ''; $('vues').hidden = $('v3d').hidden = true; $('prof').hidden = false; $('photo').hidden = true;
   const t = await terrain(b);
   if (sel !== b) return;
   if (!t) { $('prof').innerHTML = b.dem ? '' : '<p class="small">Rescanne cette zone pour voir le bloc en 3D et en coupe.</p>'; return; }
   $('vues').hidden = false; profile(b, t); d3 = { t, b, yaw: t.yaw, pitch: .5, k: 1 }; photo(b, p); vue();
+}
+function boutons(b) {
+  const m = marks[b.id] || {}, a = avisDe(b);
+  for (const k of document.querySelectorAll('#avis [data-s]')) k.setAttribute('aria-pressed', k.dataset.s === a);
+  for (const k of document.querySelectorAll('#avis [data-w]')) k.setAttribute('aria-pressed', a === 'non' && k.dataset.w === m.w);
+  $('pourquoi').hidden = a !== 'non';
+}
+function aller(d) { const i = suite.indexOf(sel) + d; if (suite[i]) show(suite[i], true); return !!suite[i]; }
+// --- Parcelle ---
+const parcSrc = new ol.source.Vector();
+map.addLayer(new ol.layer.Vector({ source: parcSrc, style: [st({ stroke: line('#fff', 6) }), st({ stroke: line('#6a1fb0', 3), fill: fill('#6a1fb018') })] }));
+async function parcelle() {
+  const b = sel, t = $('parct'); $('parc').disabled = true;
+  const u = (l, x) => `https://api3.geo.admin.ch/rest/services/all/MapServer/identify?geometry=${b.e},${b.n}&geometryType=esriGeometryPoint&layers=all:${l}&mapExtent=${b.e - 100},${b.n - 100},${b.e + 100},${b.n + 100}&imageDisplay=500,500,96&tolerance=0&sr=2056&geometryFormat=geojson&lang=fr${x}`;
+  try {
+    const [q, c] = await Promise.all([json(u('ch.kantone.cadastralwebmap-farbe', '&returnGeometry=true')), json(u('ch.swisstopo.swissboundaries3d-gemeinde-flaeche.fill', '&returnGeometry=false&timeInstant=' + (new Date().getFullYear() - 1))).catch(() => null)]);
+    if (sel !== b) return;
+    const f = (q.results || [])[0], g = c && (c.results || [])[0]; t.textContent = ''; t.hidden = false;
+    if (!f) { t.textContent = 'Pas de parcelle connue ici.'; return; }
+    const G = new ol.format.GeoJSON().readGeometry(f.geometry, { dataProjection: 'EPSG:2056', featureProjection: M }); parcSrc.clear(); parcSrc.addFeature(new ol.Feature(G));
+    const nom = g && g.properties && (g.properties.gemname || g.properties.label), ha = ol.sphere.getArea(G);
+    t.append(`Parcelle ${f.properties.number}` + (nom ? `, ${nom}` : '') + `, ${ha > 1e4 ? (ha / 1e4).toFixed(1).replace('.', ',') + ' ha' : Math.round(ha) + ' m²'}. `);
+    if (/^https:\/\//.test(f.properties.geoportal_url || '')) { link(t, f.properties.geoportal_url, 'Carte du canton'); t.append(' · '); }
+    if (f.properties.ak === 'VS') link(t, 'https://www.vs.ch/web/srf/consultation-en-ligne-du-registre-foncier', 'Registre foncier');
+    $('parc').hidden = true;
+    const e = G.getExtent(), v = map.getView();
+    if (!ol.extent.containsExtent(vueActuelle(), e) && ol.extent.getWidth(e) < 5000) v.fit(e, { padding: innerWidth < 760 ? [70, 30, innerHeight * .64, 30] : [60, 400, 60, 400], maxZoom: v.getZoom(), duration: 300 });
+  } catch (e) { if (sel === b) { t.hidden = false; t.textContent = 'Parcelle indisponible pour le moment.'; } } finally { $('parc').disabled = false; }
+}
+// --- Ouvrir un bloc par son identifiant : lien partagé, ou étoile touchée de loin ---
+let cible = null;
+function ouvrir(id) {
+  if (!/^(CH|FR)_\d+_\d+$/.test(id)) return;
+  cible = { id, t: Date.now() }; const v = map.getView(); v.cancelAnimations(); v.setCenter(conv(ou(id), PAYS[id.slice(0, 2)].epsg, M)); v.setZoom(Math.max(17, v.getZoom())); viser();
+}
+function viser() {
+  if (!cible) return;
+  const [e, n] = ou(cible.id), k = `${cible.id.slice(0, 2)}_${Math.floor(e / 1000)}_${Math.floor(n / 1000)}`, s = scans.get(k);
+  if (!s) { if (Date.now() - cible.t > 15000) cible = null; return; }
+  const b = s.blobs.find(b => b.id === cible.id) || s.blobs.filter(b => Math.hypot(b.e - e, b.n - n) < 6).sort((a, b) => Math.hypot(a.e - e, a.n - n) - Math.hypot(b.e - e, b.n - n))[0];
+  cible = null; if (b) show(b); else { note = "Ce bloc n'existe plus dans le dernier calcul."; status(); }
 }
 // Petit carré de terrain centré sur le bloc, en mètres : pris dans un scan local, sinon dans les résultats publiés
 async function terrain(b) {
@@ -1258,7 +1444,13 @@ function draw3d() {                         // terrain dessiné du fond vers l'a
   addEventListener('resize', redraw);
   document.querySelectorAll('[name=vue]').forEach(r => r.onchange = vue);
 }
-function mark(o) { if (!sel) return; const m = { ...marks[sel.id], ...o }; if (!m.fav && !m.no && !m.note && !m.v) delete marks[sel.id]; else marks[sel.id] = { ...m, scan: sel.scan }; store.set('marks', marks); }
+function mark(o) {
+  if (!sel || sel.dem) return;
+  const m = { ...marks[sel.id], ...o, scan: sel.scan, t: Date.now() }; delete m.x;
+  if (m.s !== 'non') delete m.w; if (!m.s) { delete m.s; delete m.b; } else m.b = mesures(sel); if (!m.note) delete m.note;
+  marks[sel.id] = m.s || m.note ? m : { scan: m.scan, t: m.t, x: 1 }; retenir();
+}
+function retenir() { store.set('marks', marks); store.set('manques', manques); bilan(); aEnvoyer(); }
 
 // --- Recherche ---
 let qt;
@@ -1284,17 +1476,18 @@ async function search() {
 
 // --- Commandes ---
 function sync() {
-  $('hmin').value = cfg.hmin; $('hmax').value = cfg.hmax; $('sur').value = cfg.sur;
+  $('hmin').value = cfg.hmin; $('hmax').value = cfg.hmax; $('sur').value = cfg.sur; $('fsuivi').value = cfg.suivi; $('tril').value = cfg.tri;
+  { $('duo').style.setProperty('--a', `calc(11px + (100% - 22px) * ${(cfg.hmin - 1.5) / 18.5})`); $('duo').style.setProperty('--b', `calc(11px + (100% - 22px) * ${(cfg.hmax - 1.5) / 18.5})`); $('hmin').style.zIndex = cfg.hmin > 10 ? 2 : 1; $('hmax').style.zIndex = cfg.hmin > 10 ? 1 : 2; }
   $('acc').checked = cfg.acc; $('acces').hidden = !cfg.acc; $('ad').checked = cfg.ad; $('aidead').hidden = !cfg.ad;
   $('panel').classList.toggle('replie', cfg.bas); $('plier').setAttribute('aria-expanded', !cfg.bas); $('plier').setAttribute('aria-label', cfg.bas ? 'Ouvrir le menu' : 'Replier le menu');
-  $('vmin').textContent = fmt(cfg.hmin); $('vmax').textContent = cfg.hmax >= 20 ? 'sans limite' : fmt(cfg.hmax); $('vsur').textContent = cfg.sur + ' %';
-  for (const k of ['nu', 'apercu', 'faune']) $(k).checked = cfg[k];
+  $('vh').textContent = cfg.hmax >= 20 ? fmt(cfg.hmin) + ' et plus' : `${fmt(cfg.hmin).replace(',0', '').replace(' m', '')} à ${fmt(cfg.hmax).replace(',0', '')}`; $('vsur').textContent = cfg.sur + ' %';
+  for (const k of ['nu', 'faune']) $(k).checked = cfg[k];
   for (const k in FONDS) for (const l of FONDS[k]) l.setVisible(k === cfg.fond);
   document.querySelector(`[name=fond][value=${cfg.fond}]`).checked = true;
   faune.setVisible(cfg.faune); store.set('cfg', cfg);
 }
-$('hmin').oninput = e => { cfg.hmin = +e.target.value; if (cfg.hmax < cfg.hmin) cfg.hmax = cfg.hmin; sync(); refresh(); };
-$('hmax').oninput = e => { cfg.hmax = +e.target.value; if (cfg.hmin > cfg.hmax) cfg.hmin = cfg.hmax; sync(); refresh(); };
+$('hmin').oninput = e => { cfg.hmin = Math.min(+e.target.value, cfg.hmax - 1); sync(); refresh(); };
+$('hmax').oninput = e => { cfg.hmax = Math.max(+e.target.value, cfg.hmin + 1); sync(); refresh(); };
 $('acc').onchange = e => { cfg.acc = e.target.checked; sync(); refresh(); };
 $('ad').onchange = e => { cfg.ad = e.target.checked; sync(); refresh(); };
 const plier = v => { cfg.bas = v; if (v) $('panel').scrollTop = 0; sync(); };
@@ -1309,66 +1502,136 @@ $('plier').onclick = () => plier(!cfg.bas);
 $('sur').oninput = e => { cfg.sur = +e.target.value; sync(); refresh(); };
 document.querySelectorAll('[name=fond]').forEach(r => r.onchange = () => { cfg.fond = r.value; sync(); });
 $('nu').onchange = e => { cfg.nu = e.target.checked; sync(); nu(); };
-$('apercu').onchange = e => { cfg.apercu = e.target.checked; sync(); refresh(); moved(); };
 $('faune').onchange = e => { cfg.faune = e.target.checked; sync(); };
-$('fav').onchange = refresh;
-const start = l => { queue.push(...l); todo = todo.filter(k => !l.includes(k)); ui(); grid(); scanNext(); };
-$('scan').onclick = () => start([here]);
-$('all').onclick = () => start([...todo]);
+$('fsuivi').onchange = e => { cfg.suivi = e.target.value; sync(); refresh(); };
+$('caches').onclick = () => { voirCaches = !voirCaches; refresh(); };
+function choixfond(v) { $('choixfond').hidden = !v; $('couches').setAttribute('aria-expanded', v); }
+$('couches').onclick = () => choixfond($('choixfond').hidden);
+addEventListener('pointerdown', e => { if (!$('choixfond').hidden && !e.target.closest('#choixfond,#couches')) choixfond(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape') choixfond(false); });
+// Choix des carrés à scanner
+$('scan').onclick = () => {
+  const v = map.getView(); if (Z() < 12.5) v.animate({ zoom: 13.5, duration: 300 });
+  show(null); voirListe(false); choix = new Map(); secteurs(); status(); ui(); grid(); if (here && !scans.has(here) && !publies.has(here)) prendre(here);
+};
+const finChoix = () => { choix = null; refresh(); moved(); ui(); grid(); };
+$('annul').onclick = finChoix;
+$('go').onclick = () => { queue.push(...[...choix.keys()].filter(k => !queue.includes(k) && !(run && run.key === k))); finChoix(); scanNext(); };
+// Liste des blocs à l'écran
+function lister() {
+  const ul = $('lignes'), L = Z() < SEUIL ? [] : visibles(); ul.textContent = '';
+  for (const b of L.slice(0, 200)) {
+    const li = document.createElement('li'), k = document.createElement('button'), a = avisDe(b), pt = document.createElement('i'); pt.style.background = color(b.h); if (b.vide && !a) pt.className = 'vide';
+    const t = (x, c) => { const e = document.createElement('span'); e.textContent = x; if (c) e.className = c; return e; };
+    k.append(pt, t(fmt(b.h)), t(b.name || AVIS[a] || (b.ad ? 'Collé à la pente' : 'Certitude ' + b.c + ' %'), 'small'), t(!b.r ? '' : b.r[0] < 0 ? 'plus de 2 h' : b.r[0] + ' min', 'small'));
+    k.onclick = () => { suite = L; show(b, true); }; li.append(k); ul.append(li);
+  }
+  if (!L.length) { const li = document.createElement('li'); li.className = 'small'; li.textContent = Z() < SEUIL ? 'Zoome pour voir la liste.' : "Aucun bloc à l'écran."; ul.append(li); }
+}
+const voirListe = v => { $('menu').hidden = v; $('liste').hidden = !v; $('voirliste').textContent = v ? 'Menu' : 'Liste'; if (v) { $('panel').scrollTop = 0; lister(); } };
+$('voirliste').onclick = () => voirListe($('liste').hidden);
+$('tril').onchange = e => { cfg.tri = e.target.value; sync(); lister(); };
 $('stop').onclick = () => { queue = []; if (run) { run.stopped = true; run.stop && run.stop(); } };
-$('close').onclick = () => tri ? finTri() : show(null);
-$('star').onclick = () => { mark({ fav: !(marks[sel.id] || {}).fav }); refresh(); show(sel); };
+$('close').onclick = () => show(null);
+$('prec').onclick = () => aller(-1); $('suiv').onclick = () => aller(1);
+$('parc').onclick = parcelle;
+document.querySelectorAll('#avis [data-s]').forEach(k => k.onclick = () => { mark({ s: avisDe(sel) === k.dataset.s ? '' : k.dataset.s }); refresh(); boutons(sel); if (!$('pourquoi').hidden) $('pourquoi').scrollIntoView({ block: 'nearest' }); });
+document.querySelectorAll('#avis [data-w]').forEach(k => k.onclick = () => { mark({ s: 'non', w: k.dataset.w }); boutons(sel); if (!aller(1)) show(null); });
+async function copier(t, k) { const a = k.textContent; try { await navigator.clipboard.writeText(t); k.textContent = 'Copié'; } catch { k.textContent = t; } setTimeout(() => { k.textContent = a; }, 2500); }
+$('copie').onclick = () => { const [lon, lat] = conv([sel.e, sel.n], PAYS[sel.scan.slice(0, 2)].epsg, LL); copier(lat.toFixed(6) + ', ' + lon.toFixed(6), $('copie')); };
+$('part').onclick = async () => {
+  const url = location.href.split('#')[0] + '#b=' + sel.id, title = $('ttl').textContent;
+  if (navigator.share) try { return await navigator.share({ title, url }); } catch (e) { if (e.name === 'AbortError') return; }
+  copier(url, $('part'));
+};
 // ===== Corrections =====
-let tri = null, pose = false;
-const manques = store.get('manques', []), manqueSrc = new ol.source.Vector();
+let pose = false;
+const manques = store.get('manques', []), manqueSrc = new ol.source.Vector(); for (const m of manques) m.t ??= 1;
 map.addLayer(new ol.layer.Vector({ source: manqueSrc, style: st({ image: new ol.style.RegularShape({ points: 4, radius: 10, radius2: 0, angle: 0, stroke: line('#0b57d0', 4) }) }) }));
 function bilan() {
-  manqueSrc.clear(); manques.forEach((m, i) => { const f = new ol.Feature(new ol.geom.Point(ol.proj.fromLonLat([m.lon, m.lat]))); f.set('manque', i); manqueSrc.addFeature(f); });
-  const v = Object.values(marks).filter(m => m.v), ok = v.filter(m => m.v === 'bloc').length;
-  $('bilan').textContent = v.length || manques.length ? `${ok} bloc${ok > 1 ? 's' : ''} confirmé${ok > 1 ? 's' : ''}, ${v.length - ok} erreur${v.length - ok > 1 ? 's' : ''}, ${manques.length} manquant${manques.length > 1 ? 's' : ''}.` : '';
+  manqueSrc.clear(); manques.forEach((m, i) => { if (m.x) return; const f = new ol.Feature(new ol.geom.Point(ol.proj.fromLonLat([m.lon, m.lat]))); f.set('manque', i); manqueSrc.addFeature(f); });
+  const n = { voir: 0, ok: 0, non: 0 }; for (const m of Object.values(marks)) if (!m.x && m.s in n) n[m.s]++;
+  $('bilan').textContent = `${n.voir} à voir, ${n.ok} à grimper, ${n.non} sans intérêt, ${manques.filter(m => !m.x).length} manquant${s_(manques.filter(m => !m.x).length)}.`;
 }
-function juger(v) {
-  if (!sel || sel.dem) return;
-  if (v) { const m = marks[sel.id] || {}, meme = !tri && m.v === v; mark({ v: meme ? null : v, no: !meme && v !== 'bloc' }); bilan(); }
-  if (tri) { tri.i++; suivant(); } else { const b = sel; refresh(); show((marks[b.id] || {}).no ? null : b); }
-}
-function suivant() {
-  if (tri.i >= tri.l.length) return finTri('Tri terminé. Pense à exporter tes corrections.');
-  const b = tri.l[tri.i], v = map.getView(); v.cancelAnimations(); v.setCenter(b.feat.getGeometry().getCoordinates()); if (v.getZoom() < 17.5) v.setZoom(17.5);
-  show(b);
-}
-function finTri(t) { tri = null; $('sheet').classList.remove('tri'); show(null); note = t || ''; refresh(); }
-$('trier').onclick = () => {
-  const l = blobSrc.getFeaturesInExtent(map.getView().calculateExtent(map.getSize())).map(f => f.get('b')).filter(b => !b.dem && !(marks[b.id] || {}).v);
-  if (!l.length) { $('info').textContent = "Aucun bloc à trier à l'écran. Déplace la carte ou change les filtres."; return; }
-  for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; }   // ordre au hasard : échantillon plus juste
-  tri = { l, i: 0 }; $('sheet').classList.add('tri'); suivant();
-};
-$('retour').onclick = () => { if (tri && tri.i) { tri.i--; suivant(); } };
-$('fintri').onclick = () => finTri();
-document.querySelectorAll('.choix button').forEach(b => b.onclick = () => juger(b.dataset.v));
-addEventListener('keydown', e => { if (!tri || /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'radio') return; const b = document.querySelectorAll('.choix button')[+e.key - 1]; if (b) b.click(); });
 $('manque').onclick = () => { pose = !pose; $('manque').textContent = pose ? "Touche l'emplacement sur la carte" : 'Signaler un bloc manquant'; };
 function poser(c) {
-  const [lon, lat] = ol.proj.toLonLat(c).map(v => +v.toFixed(7)); manques.push({ lon, lat, ...($('taille').value ? { taille: $('taille').value } : {}) }); store.set('manques', manques);
-  $('manque').click(); bilan(); $('info').textContent = 'Bloc manquant noté. Touche la croix bleue pour la retirer.';
+  const [lon, lat] = ol.proj.toLonLat(c).map(v => +v.toFixed(7)); manques.push({ lon, lat, t: Date.now() }); retenir();
+  $('manque').click(); $('info').textContent = 'Bloc manquant noté. Touche la croix bleue pour la retirer.';
 }
-$('corr').onclick = async () => {
-  const ids = Object.entries(marks).filter(([, m]) => m.v); if (!ids.length && !manques.length) { $('info').textContent = 'Aucune correction pour le moment.'; return; }
-  for (const k of new Set(ids.map(([, m]) => m.scan))) if (!scans.has(k) && publies.has(k)) await dalle(k);
-  const tous = new Map([...scans.values()].flatMap(s => s.blobs.map(b => [b.id, b])));
-  const avis = ids.map(([id, m]) => { const b = tous.get(id), { feat, scan, dem, id: _, ...o } = b || {}; return { id, dalle: m.scan, avis: m.v, note: m.note, bloc: b ? o : null }; });
-  sauver('corrections-blocs.json', { type: 'corrections-blocs', version: 1, reglages: { hmin: cfg.hmin, hmax: cfg.hmax, sur: cfg.sur }, avis, manques });
-};
+const copieSuivi = () => ({ type: 'suivi-blocs', version: 2, marks, manques });
+$('corr').onclick = () => sauver('suivi-blocs.json', copieSuivi());
+
+// ===== Synchronisation avec le dépôt GitHub de la page =====
+// Le dépôt est déduit de l'adresse du site. La clé reste dans ce navigateur et ne part que vers api.github.com.
+const DEPOT = (() => { const h = location.hostname.match(/^([a-z\d-]+)\.github\.io$/i), r = location.pathname.split('/')[1]; return h && r ? `https://api.github.com/repos/${h[1]}/${r}/contents/donnees/suivi.json` : null; })();
+let cle = store.get('cle', ''), attente = store.get('attente', false), enCours = false, encore = false, minuteur = 0, dernier = 0, souci = '';
+function etatSync() {
+  $('connexion').hidden = !DEPOT || !!cle; $('cleoff').hidden = !cle;
+  const h = dernier && new Date(dernier).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' });
+  $('etat').textContent = !DEPOT ? 'Enregistré dans ce navigateur seulement.' : enCours ? 'Synchronisation…' : souci || (!cle ? (h ? `Suivi du dépôt lu à ${h}. ` : '') + 'Sans clé, tes changements restent sur cet appareil.' : attente ? 'Changements en attente d\'envoi.' : h ? `Synchronisé à ${h}.` : '');
+}
+function aEnvoyer() { attente = true; store.set('attente', true); clearTimeout(minuteur); minuteur = setTimeout(synchro, 4000); etatSync(); }
+const b64 = t => { const u = new TextEncoder().encode(t); let o = ''; for (let i = 0; i < u.length; i += 8192) o += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(o); };
+const db64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)));
+async function gh(o = {}, suf = '') {
+  const r = await fetch(DEPOT + suf, { cache: 'no-store', ...o, headers: { Accept: 'application/vnd.github+json', ...(cle ? { Authorization: 'Bearer ' + cle } : {}), ...o.headers } });
+  if (r.status === 401) throw Error('Clé refusée ou expirée. Oublie-la, puis colle une nouvelle clé.');
+  if (r.status === 403 || r.status === 429) throw Error(cle ? 'GitHub refuse l\'accès : vérifie que la clé a le droit « Contents : Read and write » sur ce dépôt.' : 'GitHub limite les lectures pour le moment.');
+  return r;
+}
+// Le plus récent gagne, bloc par bloc. Rend vrai si cet appareil a quelque chose de plus neuf que le dépôt
+function fusionner(d) {
+  let neuf = false, recu = false; const M1 = d && d.marks || {}, L = d && Array.isArray(d.manques) ? d.manques : [];
+  for (const [id, m] of Object.entries(M1)) if (/^(CH|FR)_\d+_\d+$/.test(id) && m && typeof m === 'object' && (m.t || 0) > ((marks[id] || {}).t || 0)) { marks[id] = m; recu = true; }
+  for (const id in marks) if ((marks[id].t || 0) > ((M1[id] || {}).t || 0)) neuf = true;
+  const cl = m => m.lon + ',' + m.lat, loin = new Map(L.filter(m => m && isFinite(m.lon) && isFinite(m.lat)).map(m => [cl(m), m]));
+  for (const m of manques) { const q = loin.get(cl(m)); if (!q || (m.t || 0) > (q.t || 0)) neuf = true; else if ((q.t || 0) > (m.t || 0)) { Object.assign(m, q); recu = true; } loin.delete(cl(m)); }
+  for (const m of loin.values()) { manques.push({ ...m }); recu = true; }
+  if (recu) { store.set('marks', marks); store.set('manques', manques); for (const s of scans.values()) relier(s); bilan(); refresh(); if (sel) boutons(sel); }
+  return neuf;
+}
+async function synchro() {
+  if (!DEPOT) return; if (enCours) { encore = true; return; }
+  clearTimeout(minuteur); enCours = true; etatSync();
+  try {
+    for (let k = 0; k < 4; k++) {
+      const r = await gh({}, '?ref=main&t=' + Date.now()); let sha, d = null;
+      if (r.ok) { const j = await r.json(); sha = j.sha; const t = j.content ? db64(j.content) : await (await gh({ headers: { Accept: 'application/vnd.github.raw+json' } }, '?ref=main&t=' + Date.now())).text(); try { d = JSON.parse(t); } catch { throw Error('Le fichier de suivi du dépôt est illisible : rien n\'a été remplacé.'); } }
+      else if (r.status !== 404) throw Error('GitHub ne répond pas (' + r.status + ').');
+      const neuf = fusionner(d); dernier = Date.now();
+      if (!neuf) { attente = false; store.set('attente', false); break; }
+      if (!cle) break;
+      const o = copieSuivi(), t0 = JSON.stringify(o), txt = '{"type":"suivi-blocs","version":2,"marks":{\n' + Object.entries(marks).map(([i, m]) => JSON.stringify(i) + ':' + JSON.stringify(m)).join(',\n') + '\n},"manques":[\n' + manques.map(m => JSON.stringify(m)).join(',\n') + '\n]}\n';
+      const w = await gh({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Suivi des blocs', content: b64(txt), branch: 'main', ...(sha ? { sha } : {}) }) });
+      if (w.ok) { if (JSON.stringify(copieSuivi()) === t0) { attente = false; store.set('attente', false); } else encore = true; break; }
+      if (w.status === 404) throw Error('La clé ne donne pas accès à ce dépôt.');
+      if (w.status !== 409 && w.status !== 422) throw Error('Enregistrement refusé par GitHub (' + w.status + ').');
+      await new Promise(f => setTimeout(f, 600 * 2 ** k));       // un autre appareil vient d'écrire : on relit puis on recommence
+    }
+    souci = '';
+  } catch (e) { souci = e instanceof TypeError ? 'Hors ligne : tes changements partiront au retour du réseau.' : e.message; }
+  enCours = false; etatSync(); if (encore) { encore = false; minuteur = setTimeout(synchro, 1500); }
+}
+$('cleok').onclick = async () => { const v = $('cle').value.trim(); if (!v) return; cle = v; $('cle').value = ''; souci = ''; await synchro(); if (/Clé refusée|refuse l'accès|ne donne pas accès/.test(souci)) { const m = souci; cle = ''; souci = m; } else store.set('cle', cle); etatSync(); };
+$('cle').onkeydown = e => { if (e.key === 'Enter') $('cleok').click(); };
+$('cleoff').onclick = () => { cle = ''; store.set('cle', ''); souci = ''; etatSync(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' ? Date.now() - dernier > 30000 : attente && cle) synchro(); });
+addEventListener('online', synchro);
+setInterval(() => { if (cle && document.visibilityState === 'visible') synchro(); }, 90000);
 bilan();
 $('note').oninput = e => mark({ note: e.target.value });
 map.on('singleclick', ev => {
+  if (choix) return prendre(keyAt(ev.coordinate, paysIci()));
   if (pose) return poser(ev.coordinate);
   const mq = map.forEachFeatureAtPixel(ev.pixel, f => f.get('manque'), { layerFilter: l => l.getSource() === manqueSrc, hitTolerance: 8 });
-  if (mq !== undefined) { manques.splice(mq, 1); store.set('manques', manques); return bilan(); }
-  if (tri) return;
+  if (mq !== undefined) { manques[mq].x = 1; manques[mq].t = Date.now(); return retenir(); }
+  if (Z() < SEUIL) {
+    const q = map.forEachFeatureAtPixel(ev.pixel, f => f, { layerFilter: l => l === suiviLayer || l === secLayer, hitTolerance: 6 });
+    if (!q) return; if (q.get('id')) return ouvrir(q.get('id'));
+    return map.getView().animate({ center: q.getGeometry().getCoordinates(), zoom: Math.min(Z() + 2, 15), duration: 350 });
+  }
   const f = map.forEachFeatureAtPixel(ev.pixel, f => f, { layerFilter: l => l === blobLayer, hitTolerance: 10 }); $('hits').textContent = ''; show(f ? f.get('b') : null); });
-map.on('pointermove', ev => { if (!ev.dragging) map.getTargetElement().style.cursor = map.hasFeatureAtPixel(ev.pixel, { layerFilter: l => l === blobLayer, hitTolerance: 6 }) ? 'pointer' : ''; });
+map.on('pointermove', ev => { if (!ev.dragging) map.getTargetElement().style.cursor = map.hasFeatureAtPixel(ev.pixel, { layerFilter: l => l === blobLayer || l === secLayer || l === suiviLayer, hitTolerance: 6 }) ? 'pointer' : ''; });
 map.on('moveend', moved);
 $('gps').onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => {
   const c = conv([p.coords.longitude, p.coords.latitude], LL, M); me.setGeometry(new ol.geom.Point(c)); map.getView().animate({ center: c, zoom: 17, duration: 400 });
@@ -1391,9 +1654,10 @@ function sauver(nom, o) {
   refresh(); moved();
   if (location.protocol.startsWith('http')) try {        // page hébergée : résultats calculés à l'avance
     const r = await fetch('data/index.json', { cache: 'no-cache' });
-    if (r.ok) { for (const [k, n] of Object.entries((await r.json()).dalles)) publies.set(k, { n }); if (publies.size) moved(); }
+    if (r.ok) { const j = await r.json(); for (const [k, n] of Object.entries(j.dalles)) publies.set(k, { n, z: (j.zones || {})[k] }); if (publies.size) moved(); }
   } catch {}
-  niveau();
+  const lien = () => { const m = location.hash.match(/^#b=(.+)$/); if (m) ouvrir(decodeURIComponent(m[1])); }; addEventListener('hashchange', lien); lien();
+  etatSync(); synchro(); niveau();
 })();
 </script>
 </body>

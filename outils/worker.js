@@ -276,7 +276,7 @@ function lireTuile(b, tx, ty, on) {         // lecteur minimal du format « Mapb
       else if (k === 4) { let x = null; msg(e2, (q, e3, v3) => { x = q === 1 ? T.decode(b.subarray(p, e3)) : v3; }); V.push(x); }
       else if (k === 2) { const f = { t: [], g: [] }; msg(e2, (q, e3) => { if (q === 2 || q === 4) { const o = q === 2 ? f.t : f.g; while (p < e3) o.push(vi()); } }); F.push(f); }
     });
-    if (!/^(building|transportation|landcover_pt|poi|water|waterway)$/.test(nom)) return;
+    if (!/^(building|transportation|landcover|landcover_pt|landuse|poi|water|waterway)$/.test(nom)) return;
     for (const f of F) {
       const g = {}; for (let i = 0; i < f.t.length; i += 2) g[K[f.t[i]]] = V[f.t[i + 1]];
       const R = []; let x = 0, y = 0, ring;
@@ -587,10 +587,23 @@ function trustAlti(f, L, W, area, h) {
 }
 async function gz(buf) { return new Response(new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); }
 
+// Nature du terrain autour d'un point : forêt, champ, maisons
+async function nature(e, n) {
+  const P = [e, n], bat = []; let t = 'Terrain ouvert', rang = 0;
+  const dans = R => { let k = false; for (const r of R) for (let i = 1; i < r.length; i++) { const [ax, ay] = r[i - 1], [bx, by] = r[i]; if ((ay > n) !== (by > n) && e < (bx - ax) * (n - ay) / (by - ay) + ax) k = !k; } return k; };
+  await lireCarte(e - 45, n - 45, e + 45, n + 45, (nom, g, R) => {
+    if (nom === 'building') { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const r of R) for (const [x, y] of r) { a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, y); d = Math.max(d, y); } return bat.push({ R, B: [a, b, c, d] }); }
+    const q = nom === 'landcover' && g.class === 'wood' ? [/forest/.test(g.subclass) ? 'Forêt' : 'Buissons ou bosquet', /forest/.test(g.subclass) ? 3 : 2] : nom === 'landcover' && g.class === 'farmland' ? ['Verger ou culture', 2] : nom === 'landuse' && g.class === 'residential' ? ['Zone habitée', 1] : null;
+    if (q && q[1] > rang && dans(R)) [t, rang] = q;
+  });
+  const d = distance(P, bat, true);
+  return t + (d < 30 ? `, à ${Math.round(d)} m d'une maison` : '');
+}
 self.onmessage = async ev => {
   const j = ev.data;
   const lireAcces = () => j.voisins ? acces(j.X0, j.Y0, (a, b) => { const u = j.voisins[a + ',' + b]; return u && relief10(u); }).catch(() => null) : null;
   try {
+    if (j.kind === 'sol') return send('done', { texte: await nature(j.e, j.n) });
     if (j.kind === 'maj') return send('done', { blobs: niveau(j.blobs, j.v, j.X0 > 2e6 ? await contexte(j.X0, j.Y0) : null, await lireAcces(), j.alti ? await readAlti(j.alti) : null, j.X0, j.Y0) });
     const g = makeGrid(j.X0, j.Y0);
     let t = 0;

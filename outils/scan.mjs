@@ -48,7 +48,7 @@ for (const d of moi) {
     const g = moteur.makeGrid(X0, Y0), tot = await (d.url.endsWith('.laz') ? moteur.readCopc : moteur.readZip)(d.url, g, () => {});
     if (d.alti) g.alti = await moteur.readAlti(d.alti);
     const t1 = Date.now(), C = await moteur.contexte(X0, Y0), { blobs, s, fin } = moteur.detect(g, X0, Y0, false, C), f = await moteur.acces(X0, Y0, voisin(d, X, Y));
-    const garde = blobs.filter(b => b.h >= 2 && b.c >= 10).map(b => ({ ...b, e: +b.e.toFixed(1), n: +b.n.toFixed(1), r: f(b.e, b.n), ...(b.h >= 2.5 && b.c >= 20 ? { m: carre(b.fin ? fin : s, b, X0, Y0) } : {}), fin: undefined }));
+    const garde = blobs.filter(b => b.h >= 2 && b.c >= 10).map(b => ({ ...b, e: +b.e.toFixed(1), n: +b.n.toFixed(1), r: f(b.e, b.n), ...(b.h >= 2.5 && b.c >= 10 ? { m: carre(b.fin ? fin : s, b, X0, Y0) } : {}), fin: undefined }));
     ecrire(d, { key: d.key, year: d.an, date: new Date().toISOString().slice(0, 10), blobs: garde });
     faits++; octets += tot;
     console.log(`${d.key} : ${garde.filter(b => b.m).length} blocs, ${(tot / 1e6).toFixed(0)} Mo lus en ${((t1 - t) / 1000).toFixed(0)} s, calcul ${((Date.now() - t1) / 1000).toFixed(1)} s`);
