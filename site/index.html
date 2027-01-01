@@ -978,7 +978,7 @@ const gridLayer = new ol.layer.Vector({ source: gridSrc, style: f => {
 } });
 // Secteurs : un cercle par groupe de blocs, quand la carte est dézoomée
 const secSrc = new ol.source.Vector(), suiviSrc = new ol.source.Vector();
-const secLayer = new ol.layer.Vector({ source: secSrc, style: f => { const n = f.get('n'); return st({ zIndex: n, image: new ol.style.Circle({ radius: Math.min(30, 11 + Math.sqrt(n) * 1.5), fill: fill('#a3123fdd'), stroke: line('#fff', 2) }), text: new ol.style.Text({ text: String(n), font: '600 13px system-ui,sans-serif', fill: fill('#fff') }) }); } });
+const secLayer = new ol.layer.Vector({ source: secSrc, style: f => { const n = f.get('n'); return st({ zIndex: n, image: new ol.style.Circle({ radius: Math.min(30, 11 + Math.sqrt(n) * 1.5), fill: fill('#a3123fdd'), stroke: line('#fff', 2) }), text: new ol.style.Text({ text: n < 1000 ? String(n) : n < 9950 ? (n / 1000).toFixed(1).replace('.', ',') + 'k' : Math.round(n / 1000) + 'k', font: '600 13px system-ui,sans-serif', fill: fill('#fff') }) }); } });
 const AVIS = { voir: 'À voir', ok: 'À grimper', non: 'Sans intérêt' };
 const signe = (s, r, c, ring) => s === 'voir' ? new ol.style.RegularShape({ points: 5, radius: r + 5, radius2: r - 1, fill: fill(c), stroke: ring }) : new ol.style.RegularShape({ points: 4, angle: Math.PI / 4, radius: r + 4, fill: fill(c), stroke: ring });
 const suiviLayer = new ol.layer.Vector({ source: suiviSrc, style: f => st({ zIndex: 999, image: signe(f.get('s'), 7, f.get('s') === 'ok' ? '#1c6b3a' : '#ffd23f', line('#1d2226', 1.5)) }) });
@@ -1062,7 +1062,8 @@ function secteurs() {
   for (const s of scans.values()) for (const b of s.blobs) if (etat(b) === 2) add(s.key.slice(0, 2), b.e, b.n, 1);
   if (!cfg.suivi) for (const [k, d] of publies) if (d.n && !scans.has(k)) {
     const [p, X, Y] = split(k);
-    if (d.z) for (let i = 0; i < 16; i++) { const n = parseInt(d.z[i], 36); if (n) add(p, X * 1000 + i % 4 * 250 + 125, Y * 1000 + (i >> 2) * 250 + 125, n); }
+    const z = cfg.acc && d.f || d.z;       // filtre d'accès : seulement les blocs faciles à rejoindre
+    if (z) for (let i = 0; i < z.length; i++) { const n = parseInt(z[i], 36); if (n) add(p, X * 1000 + i % 4 * 250 + 125, Y * 1000 + (i >> 2) * 250 + 125, n); }
     else add(p, X * 1000 + 500, Y * 1000 + 500, d.n);
   }
   for (const o of T.values()) { const f = new ol.Feature(new ol.geom.Point(conv([o.x / o.n, o.y / o.n], PAYS[o.p].epsg, M))); f.set('n', o.n); secSrc.addFeature(f); }
@@ -1148,7 +1149,7 @@ function status() {
   if (run) return;
   let t = note; note = '';
   if (choix) t = 'Choix des carrés';
-  if (!t && loin) { const n = secSrc.getFeaturesInExtent(e).reduce((a, f) => a + f.get('n'), 0); t = n ? `${n.toLocaleString('fr-CH')} bloc${s_(n)} dans ces secteurs. Touche un cercle pour zoomer.` : 'Zoome sur un secteur pour chercher des blocs.'; }
+  if (!t && loin) { const n = secSrc.getFeaturesInExtent(e).reduce((a, f) => a + f.get('n'), 0); t = n ? `${n.toLocaleString('fr-CH')} bloc${s_(n)} ${cfg.acc && [...publies.values()].some(d => d.f) ? "faciles d'accès " : ''}dans ces secteurs. Touche un cercle pour zoomer.` : 'Zoome sur un secteur pour chercher des blocs.'; }
   if (!t) t = [l && `${l} bloc${s_(l)} à l'écran`, d && `${d} en aperçu`].filter(Boolean).join(', ') || (cfg.suivi ? 'Aucun de ces blocs ici.' : here && (scans.has(here) || publies.has(here)) ? 'Aucun bloc avec ces filtres.' : here ? 'Zone pas encore scannée.' : 'Pas de données LiDAR ici (Suisse et France seulement).');
   $('info').textContent = t;
 }
@@ -1666,7 +1667,7 @@ function sauver(nom, o) {
   refresh(); moved();
   if (location.protocol.startsWith('http')) try {        // page hébergée : résultats calculés à l'avance
     const r = await fetch('data/index.json', { cache: 'no-cache' });
-    if (r.ok) { const j = await r.json(); for (const [k, n] of Object.entries(j.dalles)) publies.set(k, { n, z: (j.zones || {})[k] }); if (publies.size) moved(); }
+    if (r.ok) { const j = await r.json(); for (const [k, n] of Object.entries(j.dalles)) publies.set(k, { n, z: (j.zones || {})[k], f: j.faciles ? j.faciles[k] || '0' : 0 }); if (publies.size) moved(); }
   } catch {}
   const lien = () => { const m = location.hash.match(/^#b=(.+)$/); if (m) ouvrir(decodeURIComponent(m[1])); }; addEventListener('hashchange', lien); lien();
   etatSync(); synchro(); niveau();
